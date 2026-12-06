@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLM Robustness Lab — probing vision-language models with controlled scenes</title>
+<meta name="description" content="An in-browser benchmark that stress-tests a CLIP vision-language model on procedurally generated scenes with exact ground truth under six image perturbations. No server, no uploads.">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--acc)}main{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:2rem;margin:.2em 0}h2{margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+.sub{color:var(--mut);max-width:760px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.78rem;color:var(--mut);margin-right:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.grid{display:grid;gap:14px}.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+button,select{background:#238636;color:#fff;border:0;border-radius:6px;padding:9px 16px;font-size:.95rem;cursor:pointer}
+button.sec{background:#21262d;border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+select{background:#21262d;border:1px solid var(--line)}label{color:var(--mut);margin-right:6px;font-size:.9rem}
+.bar{height:10px;background:#21262d;border-radius:6px;overflow:hidden;margin:10px 0}.bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
+canvas.chart{width:100%;height:auto;background:#0d1117;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+#gallery{overflow-x:auto}#gallery table td{padding:2px;text-align:center}#gallery canvas{width:72px;height:72px;border-radius:4px;display:block}
+.small{font-size:.85rem;color:var(--mut)}.find li{margin:.4em 0}code{background:#21262d;padding:1px 5px;border-radius:4px}
+.legend span{display:inline-block;margin-right:12px;font-size:.8rem;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+</head>
+<body>
+<main>
+<span class="pill">Multimodal evaluation</span><span class="pill">Computer vision</span><span class="pill">Runs 100% in your browser</span>
+<h1>VLM Robustness Lab</h1>
+<p class="sub">How badly does a vision-language model break when the image gets a little worse? This page generates scenes with <b>exact ground truth</b> (colored shapes, counts, left/right position), degrades them in six controlled ways at five severities, and measures a CLIP model live in <i>your</i> browser. No server, no uploads, nothing hidden: every number below is computed on this page.</p>
+
+<h2>1 · The perturbation ladder</h2>
+<p class="small">One generated scene per task, shown at severity 0 (clean) to 4 (severe). Same scene, only the degradation changes.</p>
+<div class="card" id="gallery"></div>
+
+<h2>2 · Run the benchmark</h2>
+<div class="card">
+  <label for="n">Scenes per task</label>
+  <select id="n"><option value="8">8 (quick)</option><option value="16" selected>16</option><option value="32">32 (tighter intervals)</option></select>
+  <label for="seed" style="margin-left:12px">Seed</label>
+  <select id="seed"><option>1</option><option>2</option><option>3</option><option>7</option><option>42</option></select>
+  <button id="run" style="margin-left:12px">Load model &amp; run</button>
+  <button id="dl" class="sec" disabled>Download results (JSON)</button>
+  <div class="bar"><div id="prog"></div></div>
+  <div id="status" class="small">Idle. First run downloads CLIP ViT-B/32 (quantized, ~100 MB) from the Hugging Face hub; it is cached afterwards.</div>
+</div>
+
+<h2>3 · Results</h2>
+<p class="small" id="resmeta">Run the benchmark above to see live results.</p>
+<div class="legend" id="legend"></div>
+<div class="grid g3" id="charts"></div>
+<div class="card"><b>Auto-generated findings</b><ul class="find" id="findings"><li class="small">Waiting for results.</li></ul></div>
+<div class="card" id="tables"></div>
+
+<h2>4 · Method</h2>
+<div class="card">
+<ul>
+<li><b>Tasks.</b> <i>Attribute</i> (12-way: 4 colors × 3 shapes), <i>Counting</i> (1–4 identical shapes), <i>Spatial</i> (shape on the left vs. right half). Chance is 8.3%, 25% and 50%.</li>
+<li><b>Model.</b> OpenAI CLIP ViT-B/32 via transformers.js (8-bit quantized ONNX, WebAssembly). Zero-shot: each candidate answer becomes a sentence such as <code>a photo of two red circles</code>; the highest cosine similarity wins.</li>
+<li><b>Paired design.</b> Each scene is evaluated clean and under every perturbation, so differences come from the degradation, not from scene luck. Scenes are generated from a seeded RNG, so a seed reproduces a run.</li>
+<li><b>Perturbations.</b> Gaussian blur, additive noise, low light, low contrast, random occlusion, pixelation; severities 1–4 listed in the gallery's code (<code>LV</code> in the page source).</li>
+<li><b>Uncertainty.</b> Tables show 95% Wilson intervals. With 16 scenes the intervals are wide; treat small gaps as noise and use 32 scenes or several seeds for firmer claims.</li>
+</ul>
+<p class="small"><b>Limitations.</b> Synthetic flat-color scenes are a probe, not a proxy for natural-image performance. Results reflect the 8-bit quantized model, and blur uses the browser's canvas filter (unsupported in Safari, where a downscale blur is substituted). One model only, by design: the harness is small so other models can be swapped in.</p>
+</div>
+
+<h2>5 · About</h2>
+<p>Built by <a href="https://www.linkedin.com/in/soubhikdas-thedeveloper">Soubhik Das</a>. Source on GitHub: see the repository linked in the page footer of this site's README. MIT licensed.</p>
+</main>
+
+<script type="module">
+import { AutoTokenizer, CLIPTextModelWithProjection, AutoProcessor, CLIPVisionModelWithProjection, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+env.allowLocalModels = false;
+
+const S = 224;
+const COLORS = {red:'#e53935', green:'#43a047', blue:'#1e88e5', yellow:'#fdd835'};
+const SHAPES = ['circle','square','triangle'];
+const NUMW = {1:'one',2:'two',3:'three',4:'four'};
+const TASKS = [
+  {id:'attr',  name:'Attribute (color + shape)', chance:1/12},
+  {id:'count', name:'Counting (1–4)',            chance:1/4},
+  {id:'spatial', name:'Spatial (left / right)',  chance:1/2},
+];
+const PERTS = [
+  {id:'blur',      name:'Blur',       color:'#58a6ff'},
+  {id:'noise',     name:'Noise',      color:'#f0883e'},
+  {id:'lowlight',  name:'Low light',  color:'#a371f7'},
+  {id:'contrast',  name:'Low contrast', color:'#3fb950'},
+  {id:'occlusion', name:'Occlusion',  color:'#f85149'},
+  {id:'pixelate',  name:'Pixelate',   color:'#d29922'},
+];
+const LV = {
+  blur:[0,2,4,8,14], noise:[0,20,40,70,110], lowlight:[1,.6,.35,.18,.08],
+  contrast:[1,.6,.35,.18,.08], occlusion:[0,.1,.2,.35,.5], pixelate:[224,64,32,16,8]
+};
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gauss=r=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const between=(r,lo,hi)=>lo+(hi-lo)*r();
+
+function makeScene(task, seed){
+  const r=rng(seed);
+  const color=pick(r,Object.keys(COLORS)), shape=pick(r,SHAPES);
+  const sc={task,color,shape,items:[],n:1,side:null};
+  if(task==='attr'){
+    const rad=between(r,45,70);sc.items.push({x:between(r,rad+8,S-rad-8),y:between(r,rad+8,S-rad-8),r:rad});
+  } else if(task==='count'){
+    sc.n=1+Math.floor(r()*4);const rad=sc.n===1?between(r,45,65):between(r,26,34);
+    let guard=0;while(sc.items.length<sc.n&&guard++<500){
+      const p={x:between(r,rad+8,S-rad-8),y:between(r,rad+8,S-rad-8),r:rad};
+      if(sc.items.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>2.4*rad))sc.items.push(p);}
+    if(sc.items.length<sc.n){sc.n=sc.items.length;}
+  } else {
+    sc.side=r()<.5?'left':'right';const rad=between(r,26,38);
+    const x=sc.side==='left'?between(r,rad+8,S/2-rad-14):between(r,S/2+rad+14,S-rad-8);
+    sc.items.push({x,y:between(r,rad+8,S-rad-8),r:rad});
+  }
+  return sc;
+}
+function drawScene(sc){
+  const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#ececec';x.fillRect(0,0,S,S);x.fillStyle=COLORS[sc.color];
+  for(const it of sc.items){x.beginPath();
+    if(sc.shape==='circle')x.arc(it.x,it.y,it.r,0,Math.PI*2);
+    else if(sc.shape==='square')x.rect(it.x-it.r*.9,it.y-it.r*.9,it.r*1.8,it.r*1.8);
+    else{x.moveTo(it.x,it.y-it.r);x.lineTo(it.x+it.r*.95,it.y+it.r*.75);x.lineTo(it.x-it.r*.95,it.y+it.r*.75);x.closePath();}
+    x.fill();}
+  return c;
+}
+const HAS_FILTER=(()=>{const x=document.createElement('canvas').getContext('2d');return 'filter' in x})();
+function perturb(src,pert,sev,seed){
+  const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+  if(sev===0){x.drawImage(src,0,0);return c;}
+  const r=rng(seed*131+sev*17+pert.length);const v=LV[pert][sev];
+  if(pert==='blur'){
+    if(HAS_FILTER){x.filter=`blur(${v}px)`;x.drawImage(src,0,0);x.filter='none';}
+    else{const t=document.createElement('canvas');const s=Math.max(8,Math.round(S/(1+v)));t.width=t.height=s;t.getContext('2d').drawImage(src,0,0,s,s);x.imageSmoothingEnabled=true;x.drawImage(t,0,0,S,S);}
+  } else if(pert==='pixelate'){
+    const t=document.createElement('canvas');t.width=t.height=v;t.getContext('2d').drawImage(src,0,0,v,v);x.imageSmoothingEnabled=false;x.drawImage(t,0,0,S,S);
+  } else if(pert==='occlusion'){
+    x.drawImage(src,0,0);const side=Math.sqrt(v)*S;x.fillStyle='#808080';x.fillRect(r()*(S-side),r()*(S-side),side,side);
+  } else {
+    x.drawImage(src,0,0);const d=x.getImageData(0,0,S,S),p=d.data;
+    for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++){
+      let t=p[i+k];
+      if(pert==='noise')t+=gauss(r)*v;
+      else if(pert==='lowlight')t*=v;
+      else if(pert==='contrast')t=128+(t-128)*v;
+      p[i+k]=t<0?0:t>255?255:t;}
+    x.putImageData(d,0,0);
+  }
+  return c;
+}
+
+/* ---------- gallery ---------- */
+function buildGallery(){
+  const host=document.getElementById('gallery');const t=document.createElement('table');
+  const head=t.insertRow();head.insertCell().outerHTML='<th></th>';for(let s=0;s<5;s++)head.insertCell().outerHTML=`<th style="text-align:center">sev ${s}</th>`;
+  const sc=makeScene('attr',11);const base=drawScene(sc);
+  for(const p of PERTS){const row=t.insertRow();row.insertCell().textContent=p.name;
+    for(let s=0;s<5;s++){const cell=row.insertCell();const cv=perturb(base,p.id,s,5);cell.appendChild(cv);}}
+  host.appendChild(t);
+}
+
+/* ---------- stats ---------- */
+function wilson(k,n,z=1.96){if(!n)return[0,0];const p=k/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[(c-m)/d,(c+m)/d]}
+
+/* ---------- charts ---------- */
+function drawChart(cv,task,res){
+  const W=cv.width=640,H=cv.height=420,x=cv.getContext('2d');x.clearRect(0,0,W,H);
+  const L=52,R=14,T=34,B=44,w=W-L-R,h=H-T-B;
+  x.fillStyle='#e6edf3';x.font='bold 15px sans-serif';x.fillText(task.name,L,22);
+  x.font='12px sans-serif';x.strokeStyle='#30363d';x.fillStyle='#8b949e';
+  for(let i=0;i<=5;i++){const y=T+h-h*i/5;x.beginPath();x.moveTo(L,y);x.lineTo(L+w,y);x.stroke();x.fillText(`${i*20}%`,10,y+4);}
+  for(let s=0;s<5;s++){const xx=L+w*s/4;x.fillText(s?`sev ${s}`:'clean',xx-14,H-20);}
+  x.setLineDash([6,5]);x.strokeStyle='#8b949e';const yc=T+h-h*task.chance;x.beginPath();x.moveTo(L,yc);x.lineTo(L+w,yc);x.stroke();x.setLineDash([]);
+  x.fillStyle='#8b949e';x.fillText('chance',L+w-42,yc-5);
+  for(const p of PERTS){const arr=res.tasks[task.id][p.id];x.strokeStyle=p.color;x.lineWidth=2.4;x.beginPath();
+    arr.forEach((c,i)=>{const xx=L+w*i/4,yy=T+h-h*(c.k/c.n);i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke();
+    x.fillStyle=p.color;arr.forEach((c,i)=>{x.beginPath();x.arc(L+w*i/4,T+h-h*(c.k/c.n),3.4,0,7);x.fill()});}
+  x.lineWidth=1;
+}
+function render(res,label){
+  document.getElementById('legend').innerHTML=PERTS.map(p=>`<span><i style="background:${p.color}"></i>${p.name}</span>`).join('');
+  document.getElementById('resmeta').textContent=label;
+  const host=document.getElementById('charts');host.innerHTML='';
+  for(const t of TASKS){const cv=document.createElement('canvas');cv.className='chart';host.appendChild(cv);drawChart(cv,t,res);}
+  // findings
+  const f=[];
+  for(const t of TASKS){
+    const cl=res.tasks[t.id].blur[0];const clean=cl.k/cl.n;
+    let worst=null,best=null;
+    for(const p of PERTS){const c=res.tasks[t.id][p.id][4];const a=c.k/c.n;
+      if(!worst||a<worst.a)worst={a,p};if(!best||a>best.a)best={a,p};}
+    f.push(`<li><b>${t.name}:</b> clean accuracy ${(clean*100).toFixed(0)}% (chance ${(t.chance*100).toFixed(0)}%). At severity 4 the most damaging perturbation is <b>${worst.p.name}</b> (${(worst.a*100).toFixed(0)}%) and the most tolerated is <b>${best.p.name}</b> (${(best.a*100).toFixed(0)}%).</li>`);
+  }
+  document.getElementById('findings').innerHTML=f.join('');
+  // tables
+  let html='';
+  for(const t of TASKS){
+    html+=`<p><b>${t.name}</b> — accuracy [95% Wilson CI], n=${res.meta.n} scenes</p><table><tr><th>perturbation</th>${[0,1,2,3,4].map(s=>`<th>${s?'sev '+s:'clean'}</th>`).join('')}</tr>`;
+    for(const p of PERTS){html+=`<tr><td>${p.name}</td>`+res.tasks[t.id][p.id].map(c=>{const [lo,hi]=wilson(c.k,c.n);return `<td>${(100*c.k/c.n).toFixed(0)}% <span class="small">[${(lo*100).toFixed(0)}–${(hi*100).toFixed(0)}]</span></td>`}).join('')+'</tr>';}
+    html+='</table><br>';
+  }
+  document.getElementById('tables').innerHTML=html;
+}
+
+/* ---------- model + run ---------- */
+const $=id=>document.getElementById(id);
+const MODEL='Xenova/clip-vit-base-patch32';
+let lastResults=null;
+const setStatus=t=>$('status').textContent=t;
+const norm=a=>{let s=0;for(const v of a)s+=v*v;s=Math.sqrt(s)||1;return Float32Array.from(a,v=>v/s)};
+const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+const plural=(n,s)=>n===1?s:s+'s';
+
+function promptFor(kind,color,shape,extra){
+  if(kind==='attr')return `a photo of a ${color} ${shape}`;
+  if(kind==='count')return `a photo of ${NUMW[extra]} ${color} ${plural(extra,shape)}`;
+  return `a photo of a ${color} ${shape} on the ${extra} side of the image`;
+}
+
+async function runBenchmark(){
+  const N=+$('n').value, seed=+$('seed').value;
+  $('run').disabled=true;$('dl').disabled=true;
+  try{
+    setStatus('Loading CLIP (first run downloads weights)…');
+    const prog=d=>{if(d.status==='progress'&&d.file)setStatus(`Downloading ${d.file.split('/').pop()}: ${Math.round(d.progress||0)}%`)};
+    const tokenizer=await AutoTokenizer.from_pretrained(MODEL);
+    const textModel=await CLIPTextModelWithProjection.from_pretrained(MODEL,{dtype:'q8',progress_callback:prog});
+    const processor=await AutoProcessor.from_pretrained(MODEL);
+    const visionModel=await CLIPVisionModelWithProjection.from_pretrained(MODEL,{dtype:'q8',progress_callback:prog});
+    // text embeddings
+    setStatus('Embedding candidate prompts…');
+    const keys=[],texts=[];
+    for(const c of Object.keys(COLORS))for(const s of SHAPES){
+      keys.push(`attr|${c}|${s}`);texts.push(promptFor('attr',c,s));
+      for(let n=1;n<=4;n++){keys.push(`count|${c}|${s}|${n}`);texts.push(promptFor('count',c,s,n));}
+      for(const sd of ['left','right']){keys.push(`spatial|${c}|${s}|${sd}`);texts.push(promptFor('spatial',c,s,sd));}
+    }
+    const tin=tokenizer(texts,{padding:true,truncation:true});
+    const {text_embeds}=await textModel(tin);
+    const D=text_embeds.dims[1];const temb={};
+    keys.forEach((k,i)=>temb[k]=norm(text_embeds.data.slice(i*D,(i+1)*D)));
+    const embed=async cv=>{let img;try{img=RawImage.fromCanvas(cv)}catch(e){img=await RawImage.read(cv.toDataURL())}
+      const inp=await processor(img);const {image_embeds}=await visionModel(inp);return norm(image_embeds.data)};
+    const candidates=(sc)=>{
+      if(sc.task==='attr'){const out=[];for(const c of Object.keys(COLORS))for(const s of SHAPES)out.push([`attr|${c}|${s}`,c===sc.color&&s===sc.shape]);return out}
+      if(sc.task==='count')return [1,2,3,4].map(n=>[`count|${sc.color}|${sc.shape}|${n}`,n===sc.n]);
+      return ['left','right'].map(sd=>[`spatial|${sc.color}|${sc.shape}|${sd}`,sd===sc.side]);
+    };
+    const total=TASKS.length*N*(1+PERTS.length*4);let done=0;const t0=performance.now();
+    const res={meta:{model:MODEL+' (q8)',n:N,seed,date:new Date().toISOString().slice(0,10),version:1},tasks:{}};
+    for(const [ti,t] of TASKS.entries()){
+      res.tasks[t.id]={};for(const p of PERTS)res.tasks[t.id][p.id]=Array.from({length:5},()=>({k:0,n:0}));
+      for(let i=0;i<N;i++){
+        const sc=makeScene(t.id,seed*100003+ti*7919+i*104729);const base=drawScene(sc);
+        for(const p of PERTS)for(let s=0;s<5;s++){
+          if(s===0&&p!==PERTS[0]){const c0=res.tasks[t.id][PERTS[0].id][0];continue}
+          const e=await embed(perturb(base,p.id,s,seed*977+i));
+          let bestK=null,bestS=-9;for(const [k,isTruth] of candidates(sc)){const sim=dot(e,temb[k]);if(sim>bestS){bestS=sim;bestK=isTruth}}
+          const cell=res.tasks[t.id][p.id][s];cell.n++;if(bestK)cell.k++;
+          done++;
+        }
+        const el=(performance.now()-t0)/1000;const eta=el/done*(total-done);
+        $('prog').style.width=`${100*done/total}%`;setStatus(`${t.name}: scene ${i+1}/${N} · ${done}/${total} inferences · ~${Math.max(0,Math.round(eta))}s left`);
+        await new Promise(r=>setTimeout(r,0));
+      }
+      // share clean results across perturbations
+      const c0=res.tasks[t.id][PERTS[0].id][0];for(const p of PERTS.slice(1))res.tasks[t.id][p.id][0]={...c0};
+    }
+    lastResults=res;$('prog').style.width='100%';
+    render(res,`Live run · ${res.meta.model} · ${N} scenes/task · seed ${seed} · ${res.meta.date}`);
+    setStatus(`Done in ${Math.round((performance.now()-t0)/1000)}s. Scroll down for results.`);
+    $('dl').disabled=false;
+  }catch(err){console.error(err);setStatus('Error: '+(err&&err.message||err)+' — check your connection (model weights load from huggingface.co) and try again.');}
+  $('run').disabled=false;
+}
+
+$('run').onclick=runBenchmark;
+$('dl').onclick=()=>{const b=new Blob([JSON.stringify(lastResults,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vlm-robustness-results.json';a.click()};
+buildGallery();
+// show a committed reference run if present
+fetch('reference_results.json').then(r=>r.ok?r.json():null).then(j=>{if(j){render(j,`Reference run (committed with the repo) · ${j.meta.model} · ${j.meta.n} scenes/task · seed ${j.meta.seed} · ${j.meta.date}. Re-run above to reproduce.`)}}).catch(()=>{});
+window.__lab={get results(){return lastResults}};
+</script>
+</body>
+</html>
