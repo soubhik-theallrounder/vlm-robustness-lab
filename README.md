@@ -1,5 +1,7 @@
 # VLM Robustness Lab
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25457538.svg)](https://doi.org/10.5281/zenodo.25457538)
+
 An in-browser benchmark that stress-tests a CLIP vision-language model on procedurally generated scenes with **exact ground truth**, under six controlled image perturbations at five severities.
 
 **Live demo:** see the GitHub Pages link in the repo sidebar.
@@ -17,7 +19,7 @@ Perturbations: blur, additive noise, low light, low contrast, random occlusion, 
 
 A reference run is committed as `reference_results.json` and loads automatically on the
 live page: **12 seeds x 32 scenes per task = 384 scenes per cell, 28,800 predictions**,
-CLIP ViT-B/32 (int8 ONNX). Write-up: **[paper.pdf](paper.pdf)** ([markdown](paper.md)).
+CLIP ViT-B/32 (int8 ONNX). Write-up: **[paper.pdf](paper.pdf)** ([markdown](paper.md)) · archived at [doi.org/10.5281/zenodo.25457538](https://doi.org/10.5281/zenodo.25457538).
 
 Headline numbers:
 
