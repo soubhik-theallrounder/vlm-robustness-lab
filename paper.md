@@ -11,6 +11,8 @@ A few of CLIP's weak spots are already well known. It can't tell left from right
 
 I built one controlled test set where every scene's colour, shape, object count and position is generated, so the right answer is always known. I ran CLIP ViT-B/32 on three tasks under six kinds of image damage at four strengths, over twelve seeds: 384 scenes per cell and 28,800 predictions in all. The accuracy numbers match what earlier papers found. Looking at the errors themselves, which needs no extra compute, shows three things accuracy hides. First, colour and shape break separately. Under low light, 96.3% of mistakes get the colour wrong and the shape right. Under blur and pixelation, every single mistake gets the shape wrong and the colour right. Second, counting accuracy goes *up* by 20 points under moderate pixelation, yet accuracy on three-object scenes goes down. The model isn't counting better. It just says "4" more often. Third, the model's near-50% score on left/right comes from answering "left" 88–92% of the time on a balanced test set. On a set with most objects on the left, the same model would score about 85%.
 
+I also fit a plain linear probe on CLIP's image embeddings for the same scenes. It reads the count correctly 92% of the time and left/right 91% of the time, where the text prompts get 40% and 48%. So for these two tasks the image encoder has the information. It gets lost when the answer is picked by comparing the image against text prompts.
+
 None of these limits is new, and I don't claim they are. What I'm arguing is that a single accuracy number per condition isn't enough to report. I show three ways it misleads on one benchmark, and I release the code so anyone can get the full breakdown at no extra cost.
 
 ## 1. Introduction
@@ -27,7 +29,7 @@ This is a paper about method. The limits I measure are already known (Section 1.
 
 Every limit I measure here has been reported before. I'm reproducing them, not discovering them.
 
-**Left and right.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark. Later work found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and a COCO-tuned CLIP all tell left from right only 49–52% of the time, and bigger models don't help (Kamath et al., 2023, *What's "up" with vision-language models?*; *What's left can't be right*, arXiv:2311.11477). My 47.9% [43.0–52.9] falls in that range. Closer to my point, *Readout Blindness* (arXiv:2610.06324) separates a fixed habit from real guessing on VG-Relation left/right. It argues the image encoder does keep direction, and the way answers are scored throws it away. That's a deeper explanation than the habit-versus-guessing split I make in Section 3.3, and it got there first. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
+**Left and right.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark. Later work found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and a COCO-tuned CLIP all tell left from right only 49–52% of the time, and bigger models don't help (Kamath et al., 2023, *What's "up" with vision-language models?*; *What's left can't be right*, arXiv:2311.11477). My 47.9% [43.0–52.9] falls in that range. Closer to my point, *Readout Blindness* (arXiv:2610.06324) separates a fixed habit from real guessing on VG-Relation left/right. It argues the image encoder does keep direction, and the way answers are scored throws it away. That's a deeper explanation than the habit-versus-guessing split I make in Section 3.3, and it got there first. Section 3.4 checks this on my own scenes and finds the same thing, for counting as well as for left and right. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
 
 **Counting.** Paiss et al. (ICCV 2023), *Teaching CLIP to Count to Ten*, showed that CLIP barely notices how many objects are in an image, and introduced CountBench. The lean toward small numbers, and the reason for it (captions rarely give exact large counts), is covered there and in *Scale Can't Overcome Pragmatics* (arXiv:2602.23351). That paper also notes that "left" and "right" are the hardest relations. My clean counting accuracy of 39.8% against 25% chance fits.
 
@@ -166,6 +168,29 @@ The model says "left" for **88.3%** of clean scenes and **92.2%** of damaged one
 
 That also explains why the line is flat. The model isn't using position at all, so there's nothing for the damage to destroy. The habit gets a little stronger as the image gets worse, which fits a model leaning harder on it when it can see less.
 
+### 3.4 The image knows more than the answers show
+
+Sections 3.2 and 3.3 show the model answering badly. They don't say whether the image embedding is missing the information or whether it's there and the prompt comparison can't use it. A linear probe can separate the two.
+
+For every scene I saved CLIP's 512-number image embedding, clean and under every kind and strength of damage. That's the same 28,800 images as the main run. Then I trained a logistic regression to predict the count (1 to 4) or the side (left or right) straight from the embedding. Two rules kept this honest. First, all copies of a scene, clean and damaged, stay on the same side of every train/test split, using five folds grouped by scene, so the probe never sees a damaged version of a test scene. Second, the regularisation strength is picked inside each training fold with its own three-fold split, never on the test scenes. The main probe was trained on clean images only, then tested on clean and damaged ones. A second version also saw the damaged copies of its training scenes.
+
+![](fig5_probe.png)
+
+**Figure 5.** Prompt scoring against a linear probe on the same image embeddings. Probe accuracy is from five-fold cross-validation grouped by scene, 384 scenes per task. In the table, prompt intervals are the Wilson intervals used elsewhere in the paper. Probe intervals are 95% bootstrap intervals over scenes, taken from a run with the regularisation fixed at the value the inner folds picked in 19 of 20 cases.
+
+| Task | Prompt scoring, clean | Probe, clean | Probe on damaged (trained on clean) | Probe on damaged (trained on clean + damaged) | Most common answer |
+|---|---|---|---|---|---|
+| Counting | 39.8% [35.1–44.8] | 91.7% [88.5–94.3] | 64.3% | 87.9% | 27.6% |
+| Left / right | 47.9% [43.0–52.9] | 91.4% [87.8–93.5] | 62.9% | 84.1% | 51.8% |
+
+The difference is large. On clean images the probe gets the count right 92% of the time and the side right 91% of the time. The prompts manage 40% and 48% on the very same images. The embedding clearly holds both. The loss happens when the image is compared with sentences like *"a photo of three red circles"* or *"a red circle on the left"*. This matches the *Readout Blindness* argument for left and right, and here it holds for counting too.
+
+I checked one obvious shortcut. More objects means more coloured pixels, so a probe could guess the count from how much of the image is filled in. Using only the share of non-background pixels, the same kind of classifier gets the count right 37.5% of the time, well short of 92%. For left and right the shortcut doesn't apply, because both sides have the same amount of shape.
+
+Damage tells a second story. A probe trained only on clean images falls to 64% (count) and 63% (side) on damaged ones. Train it on damaged copies as well and it recovers most of that, to 88% and 84%. So most of the information survives the damage. It just ends up somewhere else in the embedding, where a boundary drawn on clean images can't find it. Occlusion is the exception. Even the probe trained on damaged images drops to 53% on counting at full strength, which makes sense, since covered objects are actually gone from the picture.
+
+Colour and shape are a useful check here. Prompt scoring already gets them right on every clean scene, and so does the probe. The probe doesn't find hidden skill where the prompts were already fine.
+
 ## 4. Discussion
 
 All three results work the same way. The accuracy number either tells you nothing or tells you something false, and the mistakes themselves tell you what's going on.
@@ -175,6 +200,8 @@ All three results work the same way. The accuracy number either tells you nothin
 **A score at chance can mean two different things.** A model that really guesses and a model that always picks the same answer both score 50% on a balanced yes/no task. On any other data they behave completely differently. Telling them apart only needs a count of how often each answer was given, and every evaluation already has that.
 
 **The kind of mistake tells you what to fix.** The colour/shape split is something you can act on. If your images are dark or low-contrast, expect colour mix-ups and don't lean on colour words in your prompts. If they're low-resolution or blurred, colour is still reliable and shape isn't. The same drop in accuracy needs a different fix depending on what broke.
+
+**Low accuracy doesn't mean the model can't see it.** Section 3.4 shows counting and left/right sitting at 40% and 48% while the image embedding holds both at over 90%. If you only score with prompts, you'll blame the vision side for what is really a problem with how the answer is read out. A probe takes seconds to fit and tells you which one it is.
 
 If you run model evaluations, my advice is simple and cheap: save every prediction, not just the accuracy for each condition. Everything in this paper comes from one table of 28,800 rows that the benchmark could have written for free.
 
@@ -190,6 +217,8 @@ If you run model evaluations, my advice is simple and cheap: save every predicti
 
 **The images differ slightly from the browser version.** The scenes are identical, but the shapes are drawn with a different library and blur treats the border differently, so pixels at the edges can differ a little.
 
+**A probe shows the information is there, not that the model uses it.** The probe is trained on these exact scenes, so 92% is the best a linear readout can do here. It isn't what CLIP does on its own. It also only covers four counts and two sides on plain backgrounds, which is far easier than real photos.
+
 **The model's limits are already known.** Sections 3.1–3.3 reproduce results other people found on other benchmarks (Section 1.1). What this paper adds is the breakdown of mistakes and the argument about reporting, not the discovery of the limits.
 
 **The strength levels aren't comparable across kinds of damage.** "Strength 4" of blur isn't the same amount of harm as "strength 4" of noise. So the ranking at a given strength is a ranking of these exact settings, not of the damage types in general.
@@ -198,7 +227,7 @@ If you run model evaluations, my advice is simple and cheap: save every predicti
 
 It's already known that CLIP ViT-B/32 can't tell left from right, counts badly with a lean toward small numbers, and handles dim images better than blurry ones. This benchmark finds all three again. What I care about is what's underneath. A fixed habit and real guessing both look like chance. A shifted habit and a real improvement both look like accuracy going up. And the same drop in accuracy can mean colour failed in one case and shape in another. You can only tell these apart by looking at which answers the model gave, not just how many it got right. Every evaluation already has that information, and most of them throw it away.
 
-So: save every prediction. Everything in this paper comes from one table of 28,800 rows that cost nothing extra to produce, and two of the three results would have been reported wrong from accuracy alone.
+So: save every prediction. Everything in this paper comes from one table of 28,800 rows that cost nothing extra to produce, and two of the three results would have been reported wrong from accuracy alone. And for counting and left/right, the low score isn't even the image encoder's fault. The information is in the embedding, and a simple probe reads it out at over 90%.
 
 ---
 
@@ -206,6 +235,8 @@ So: save every prediction. Everything in this paper comes from one table of 28,8
 
 Code, pooled results and per-prediction records: [github.com/soubhik-theallrounder/vlm-robustness-lab](https://github.com/soubhik-theallrounder/vlm-robustness-lab).
 Interactive version (runs CLIP in the browser): [soubhik-theallrounder.github.io/vlm-robustness-lab](https://soubhik-theallrounder.github.io/vlm-robustness-lab/).
+
+Probe experiment: `emb.py` saves the embeddings, `nested.py` runs the probe with regularisation picked inside each training fold, `probe.py` gives the bootstrap intervals (`probe_bootstrap_C1000.json`) and `area.py` runs the pixel-area check. Results are in `probe_nested.json`.
 
 Model: `Xenova/clip-vit-base-patch32`, int8 ONNX. Seeds 1–12, 32 scenes per task per seed, 384 scenes per cell, 28,800 predictions.
 

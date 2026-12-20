@@ -41,6 +41,11 @@ Three things the accuracy table above does not show, and the per-prediction reco
   clean and 92.2% of perturbed scenes against a ground truth that is 51.8% left. On an
   unbalanced set the same model would score ~85%.
 
+- **The image embedding knows more than the prompts show.** A linear probe on the same
+  image embeddings reads the count right 91.7% of the time and left/right 91.4%, where
+  prompt scoring gets 39.8% and 47.9%. The information is there; it's lost at the
+  comparison with text prompts. (Section 3.4, added in v1.1.0.)
+
 These capability limits are not new findings; see Section 1.1 of the paper for prior work.
 The argument is about reporting format.
 
