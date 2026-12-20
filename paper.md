@@ -7,33 +7,33 @@ soubhik11das@gmail.com · [soubhik-theallrounder.github.io](https://soubhik-thea
 
 ## Abstract
 
-Several of CLIP's compositional weaknesses are individually well established: it localises left and right at chance, it counts poorly and with a bias toward small numbers, and it tolerates photometric corruption far better than geometric corruption. These findings come from separate papers, separate benchmarks and separate protocols. We ask a narrower question: how much of this is visible in the accuracy numbers a robustness benchmark usually reports, and how much needs the distribution of errors?
+A few of CLIP's weak spots are already well known. It can't tell left from right, it counts badly and leans toward small numbers, and it copes with dim or washed-out images much better than with blurry or pixelated ones. Each of these was found in a different paper, on a different benchmark. My question is simpler. If you only look at accuracy, which is what most robustness benchmarks report, how much of this can you actually see?
 
-We build a single controlled testbed in which colour, shape, object count and position are all generated rather than annotated, and evaluate CLIP ViT-B/32 on three tasks under six perturbations at four severities, pooling twelve seeds for 384 scenes per cell and 28,800 predictions. Accuracy reproduces the known results. The error decomposition, which costs no additional inference, shows what accuracy alone does not: attribute errors separate almost perfectly by corruption family (96.3% of low-light errors are colour-only; 100% of blur and pixelation errors are shape-only, with not one colour mistake in 384 scenes each); counting accuracy *rises* 20 points under moderate pixelation while accuracy on three-object scenes falls, because the corruption shifts the model's answer prior rather than improving counting; and the model's chance-level spatial accuracy comes from answering "left" for 88–92% of scenes against balanced data, so the same model would have scored 85% on an unbalanced set.
+I built one controlled test set where every scene's colour, shape, object count and position is generated, so the right answer is always known. I ran CLIP ViT-B/32 on three tasks under six kinds of image damage at four strengths, over twelve seeds: 384 scenes per cell and 28,800 predictions in all. The accuracy numbers match what earlier papers found. Looking at the errors themselves, which needs no extra compute, shows three things accuracy hides. First, colour and shape break separately. Under low light, 96.3% of mistakes get the colour wrong and the shape right. Under blur and pixelation, every single mistake gets the shape wrong and the colour right. Second, counting accuracy goes *up* by 20 points under moderate pixelation, yet accuracy on three-object scenes goes down. The model isn't counting better. It just says "4" more often. Third, the model's near-50% score on left/right comes from answering "left" 88–92% of the time on a balanced test set. On a set with most objects on the left, the same model would score about 85%.
 
-We do not claim these capability limits as new. We claim that per-condition accuracy is an insufficient reporting format, demonstrate three concrete ways it misleads on one benchmark, and release a harness in which the decomposition is free.
+None of these limits is new, and I don't claim they are. What I'm arguing is that a single accuracy number per condition isn't enough to report. I show three ways it misleads on one benchmark, and I release the code so anyone can get the full breakdown at no extra cost.
 
 ## 1. Introduction
 
-A robustness benchmark typically reports accuracy as a function of corruption severity. The resulting curve answers one question — how much worse does the model get — and leaves several more interesting ones untouched. Which part of the prediction broke? Did the model lose information, or did it fall back on a prior? Does an accuracy gain mean the model improved?
+Most robustness benchmarks give you one curve: accuracy as the image gets worse. That tells you how much worse the model gets. It doesn't tell you what broke. Did the model lose information, or did it fall back on a habit? And if accuracy goes up, did the model actually improve?
 
-These questions are hard to answer on natural-image benchmarks, because ground truth is annotated rather than known, the corruption interacts with uncontrolled scene content, and a failure cannot usually be attributed to a specific attribute. They become easy on synthetic scenes where every property is generated rather than labelled.
+Those questions are hard to answer with real photos. The labels come from people, the damage interacts with whatever else is in the picture, and you usually can't say which part of the answer went wrong. With synthetic scenes they get easy, because the generator knows every property of every image.
 
-This paper takes that approach. We generate flat-colour scenes with exactly known colour, shape, object count and spatial position, apply six perturbations at four severities each, and evaluate CLIP ViT-B/32 on three separable tasks. Because the generator knows the answer, we can decompose every error rather than only count it.
+So that's what I did. I generated flat-colour scenes where the colour, shape, count and position are known exactly. I applied six kinds of damage at four strengths each and tested CLIP ViT-B/32 on three separate tasks. Since I know every answer, I can look at what each mistake was, not just how many there were.
 
-The contribution is methodological rather than empirical. The capability limits we measure are known (Section 1.1). What we add is a single controlled setting in which all three are measured under one protocol, and a demonstration that each is either invisible in, or actively misrepresented by, the per-condition accuracy that robustness benchmarks conventionally report — while each falls out of the per-prediction records at no extra inference cost.
+This is a paper about method. The limits I measure are already known (Section 1.1). What I add is one setup where all three are measured the same way, and a demonstration that the usual accuracy number either hides each of them or gets it wrong. The per-prediction records catch all three, and they cost nothing extra to keep.
 
 ### 1.1 Relation to prior work
 
-Each capability limit measured here has been reported before, and we reproduce rather than discover them.
+Every limit I measure here has been reported before. I'm reproducing them, not discovering them.
 
-**Spatial relations.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark; subsequent analysis found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and COCO-finetuned CLIP all discriminate left from right at 49–52%, with no scaling trend (Kamath et al., 2023, *What's "up" with vision-language models?*; *What's left can't be right*, arXiv:2311.11477). Our 47.9% [43.0–52.9] sits inside that band. More directly relevant, *Readout Blindness* (arXiv:2610.06324) separates prior effects from genuine guessing on VG-Relation left/right and argues that frozen encoders retain directional information that symmetric scoring rules cancel — a stronger and more mechanistic account than the prior-versus-coin-flip distinction we draw in Section 3.3, and one that partially anticipates it. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
+**Left and right.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark. Later work found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and a COCO-tuned CLIP all tell left from right only 49–52% of the time, and bigger models don't help (Kamath et al., 2023, *What's "up" with vision-language models?*; *What's left can't be right*, arXiv:2311.11477). My 47.9% [43.0–52.9] falls in that range. Closer to my point, *Readout Blindness* (arXiv:2610.06324) separates a fixed habit from real guessing on VG-Relation left/right. It argues the image encoder does keep direction, and the way answers are scored throws it away. That's a deeper explanation than the habit-versus-guessing split I make in Section 3.3, and it got there first. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
 
-**Counting.** Paiss et al. (ICCV 2023), *Teaching CLIP to Count to Ten*, established CLIP's insensitivity to object count and introduced CountBench. The bias toward small numbers, and its origin in caption statistics, is documented there and in *Scale Can't Overcome Pragmatics* (arXiv:2602.23351), which notes both that models count small numbers better and that "left" and "right" are the hardest relations. Our clean counting accuracy of 39.8% against 25% chance is consistent.
+**Counting.** Paiss et al. (ICCV 2023), *Teaching CLIP to Count to Ten*, showed that CLIP barely notices how many objects are in an image, and introduced CountBench. The lean toward small numbers, and the reason for it (captions rarely give exact large counts), is covered there and in *Scale Can't Overcome Pragmatics* (arXiv:2602.23351). That paper also notes that "left" and "right" are the hardest relations. My clean counting accuracy of 39.8% against 25% chance fits.
 
-**Photometric versus geometric corruption.** The asymmetry is reported across tasks and architectures: Tu et al. evaluate 84 CLIP models under ten corruptions and find encoder architecture drives blur sensitivity; Geirhos et al. connect texture bias to blur sensitivity; COD10K-C (arXiv:2606.02603) states the geometric–photometric asymmetry directly for camouflaged object detection, and Degradis (arXiv:2612.20428) finds an analogous dissociation in document retrieval.
+**Dim images versus blurry ones.** This gap shows up across many tasks and models. Tu et al. tested 84 CLIP models under ten kinds of damage and found the encoder design decides how much blur hurts. Geirhos et al. linked blur sensitivity to models relying on texture. COD10K-C (arXiv:2606.02603) states the gap directly for camouflaged object detection, and Degradis (arXiv:2612.20428) finds a similar split in document search.
 
-What we have not found reported is the *completeness* of the attribute split on controlled scenes — zero colour errors under blur and pixelation at severity 4 across 384 scenes each, and 96.3% colour-only errors under low light — or the non-monotonic counting result of Section 3.2, in which a corruption raises aggregate accuracy by 20 points while lowering it on a subset. Both are small observations. Neither establishes a new capability limit; both illustrate the reporting argument.
+Two things I haven't seen reported. One is how complete the colour/shape split is on controlled scenes: zero colour mistakes under blur and pixelation at the highest strength, across 384 scenes each, and 96.3% colour-only mistakes under low light. The other is the counting result in Section 3.2, where damage raises overall accuracy by 20 points while lowering it for one group. Both are small. Neither is a new limit of the model. Both show why accuracy alone isn't enough.
 
 
 ## 2. Method
@@ -50,7 +50,7 @@ Three task families are generated:
 | Counting | How many identical shapes are present (1–4)? | 4 | 25% |
 | Spatial | Is the shape in the left or right half? | 2 | 50% |
 
-For counting and spatial scenes, the candidate prompts carry the scene's true colour and shape and vary only in the quantity or the side. This isolates the capability under test: a counting error is a counting error, not a colour error propagating into the count.
+For counting and left/right, every candidate prompt already has the right colour and shape. Only the number or the side changes. That way a counting mistake is really a counting mistake, and not a colour mistake leaking into the count.
 
 ### 2.2 Perturbations
 
@@ -65,17 +65,17 @@ Six perturbations at five levels (0 = clean, 1–4 increasing):
 | Occlusion | occluded area fraction | 0.1, 0.2, 0.35, 0.5 |
 | Pixelate | intermediate grid (px) | 64, 32, 16, 8 |
 
-The design is **paired**: every scene is evaluated clean and under every perturbation at every severity, so a difference between cells reflects the degradation rather than scene luck.
+Every scene is tested clean and under every kind and strength of damage. So when two cells differ, it's because of the damage, not because one got easier scenes.
 
 ### 2.3 Model and protocol
 
-We use CLIP ViT-B/32 with int8-quantised ONNX weights (`Xenova/clip-vit-base-patch32`). Images are normalised with the standard CLIP statistics; no resizing is needed, as scenes are generated at the model's native 224×224. Text prompts follow fixed templates — *"a photo of a {colour} {shape}"*, *"a photo of {number} {colour} {shapes}"*, *"a photo of a {colour} {shape} on the {side} side of the image"* — and are embedded once. Prediction is the candidate with the highest cosine similarity to the image embedding.
+The model is CLIP ViT-B/32 with 8-bit ONNX weights (`Xenova/clip-vit-base-patch32`). Images use the standard CLIP normalisation. They're generated at 224×224, the model's native size, so nothing gets resized. The text prompts are fixed: *"a photo of a {colour} {shape}"*, *"a photo of {number} {colour} {shapes}"* and *"a photo of a {colour} {shape} on the {side} side of the image"*. The model's answer is whichever prompt is closest to the image.
 
-Each run uses 32 scenes per task. We pool twelve seeds (1–12), giving **384 scenes per cell** and 28,800 individual predictions in total. Accuracy is reported with 95% Wilson intervals.
+Each run has 32 scenes per task. I pooled twelve seeds (1–12), which gives **384 scenes per cell** and 28,800 predictions in total. Every accuracy comes with a 95% Wilson interval.
 
 ### 2.4 Reproducibility
 
-The experiment originates as an in-browser benchmark that runs CLIP in WebAssembly. For this paper the harness was reimplemented headlessly in Python with batched ONNX inference, roughly 65× faster, which is what made twelve seeds practical. The reimplementation uses the same PRNG: scene parameters are bit-identical to the browser harness, verified by comparison. Rasterisation uses cairo rather than HTML canvas, so anti-aliased edges differ by a pixel or so, and the blur uses replicate padding at the image border. Both harnesses, the pooled results and the per-prediction records are public.
+The benchmark started as a web page that runs CLIP in the browser. For this paper I rewrote it in Python with batched inference. It runs about 65 times faster, which is what made twelve seeds possible. It uses the same random number generator, and I checked that it produces exactly the same scenes as the browser version. The shapes are drawn with a different library, so edges can differ by a pixel, and blur handles the image border slightly differently. Both versions, the pooled results and every individual prediction are public.
 
 ## 3. Results
 
@@ -83,9 +83,9 @@ The experiment originates as an in-browser benchmark that runs CLIP in WebAssemb
 
 **Figure 1.** Accuracy against severity for each task and perturbation. Shaded bands are 95% Wilson intervals; dashed lines mark chance.
 
-### 3.1 Attribute binding: a clean dissociation
+### 3.1 Colour and shape break separately
 
-Clean attribute accuracy is 100.0% [99.0–100.0], against 8.3% chance. Degradation is strongly perturbation-dependent. At severity 4:
+On clean images the model gets colour and shape right every time: 100.0% [99.0–100.0], against 8.3% by chance. How much it suffers depends a lot on the kind of damage. At the highest strength:
 
 | Perturbation | Accuracy at sev 4 |
 |---|---|
@@ -96,15 +96,15 @@ Clean attribute accuracy is 100.0% [99.0–100.0], against 8.3% chance. Degradat
 | Occlusion | 37.0% [32.3–41.9] |
 | Pixelate | 34.1% [29.6–39.0] |
 
-Additive noise at σ=110 — visually severe — costs nothing at all. Pixelation to an 8×8 grid costs 66 points.
+Heavy noise (σ=110) looks terrible and costs nothing. Pixelating down to an 8×8 grid costs 66 points.
 
-The error decomposition is where this becomes interesting. Every attribute error is either a colour error with the shape correct, a shape error with the colour correct, or both.
+It gets more interesting when you look at the mistakes. Each one is either wrong colour with the right shape, wrong shape with the right colour, or both wrong.
 
 ![](fig2_error_type.png)
 
 **Figure 2.** Attribute errors at severity 4, split by which component was wrong.
 
-The split is near-total and runs in opposite directions:
+The split is almost total, and it goes opposite ways for different kinds of damage:
 
 | Perturbation | Error rate | Colour only | Shape only | Both |
 |---|---|---|---|---|
@@ -114,23 +114,23 @@ The split is near-total and runs in opposite directions:
 | Pixelate | 65.9% | 0.0% | **100.0%** | 0.0% |
 | Occlusion | 63.0% | 11.6% | 65.7% | 22.7% |
 
-Photometric corruptions that compress the intensity range — low light, low contrast — destroy colour identity while leaving shape perfectly recoverable. Spatial corruptions that destroy high-frequency structure — blur, pixelation — destroy shape identity while leaving colour perfectly recoverable. Not one blur or pixelation error at severity 4 involved a colour mistake, across 384 scenes each.
+Low light and low contrast squeeze the brightness range. They wreck colour and leave shape alone. Blur and pixelation wipe out fine detail. They wreck shape and leave colour alone. Across 384 scenes each, not one blur or pixelation mistake at the highest strength got the colour wrong.
 
-Occlusion is the only perturbation that produces both kinds of error, which is what one would expect from a corruption that removes a region of the image outright rather than transforming it.
+Occlusion is the only damage that causes both kinds of mistake. That makes sense, since it deletes part of the image instead of changing it.
 
-Additive noise is the instructive case: it is the most visually destructive perturbation in the set at severity 4 and the least damaging to the task. Zero-mean noise leaves both mean colour and low-frequency structure intact, and the model is insensitive to the high-frequency content it adds.
+Noise is the useful example. At full strength it looks like the worst damage in the set, and it hurts the task the least. Random noise averages out, so the overall colour and the rough shape survive, and the model ignores the speckle on top.
 
-### 3.2 Counting: an accuracy gain that is not a capability gain
+### 3.2 Counting: accuracy goes up, the model doesn't get better
 
-Clean counting accuracy is 39.8% [35.1–44.8] against 25% chance — above chance, but not by much. The notable feature of the counting panel in Figure 1 is that four of the six curves rise before they fall. Pixelation is the strongest: accuracy climbs from 39.8% clean to **59.9% [54.9–64.7]** at severity 2, a gap whose confidence intervals do not overlap.
+On clean images the model counts correctly 39.8% of the time [35.1–44.8], against 25% by chance. That's better than guessing, but not by much. The odd thing in the counting panel of Figure 1 is that four of the six lines go up before they come down. Pixelation is the biggest case: accuracy rises from 39.8% clean to **59.9% [54.9–64.7]** at strength 2, and the two intervals don't overlap.
 
-Degrading the image makes the model better at counting. Taken at face value this is absurd, and the prediction distribution shows why it should not be taken at face value.
+So damaging the image makes the model better at counting? That can't be right, and the answers it gives show why.
 
 ![](fig3_counting_bias.png)
 
 **Figure 3.** Distribution of answers on the counting task, against the ground-truth distribution.
 
-The model carries a prior toward small numbers. On clean scenes it answers 1 or 2 for 66.4% of images, where the truth is 47.1%. Pixelation at severity 2 does not sharpen counting; it moves probability mass from "3" to "4":
+The model leans toward small numbers. On clean scenes it says 1 or 2 for 66.4% of images, when the true share is 47.1%. Pixelation at strength 2 doesn't make it count better. It just moves answers from "3" to "4":
 
 | Answer | Ground truth | Clean | Pixelate sev 2 |
 |---|---|---|---|
@@ -139,7 +139,7 @@ The model carries a prior toward small numbers. On clean scenes it answers 1 or 
 | 3 | 27.6% | 19.3% | **9.4%** |
 | 4 | 25.3% | 14.3% | **27.9%** |
 
-Because the ground truth is near-uniform, a prior that answers "4" more often scores better overall. Accuracy broken down by the true count confirms that no counting ability was gained:
+The true counts are spread almost evenly, so a model that says "4" more often scores higher overall. Splitting accuracy by the true count shows it hasn't learned anything:
 
 | True count | Clean | Pixelate sev 2 |
 |---|---|---|
@@ -148,57 +148,57 @@ Because the ground truth is near-uniform, a prior that answers "4" more often sc
 | 3 | 28.3% [20.6–37.5] | **22.6% [15.7–31.5]** |
 | 4 | 29.9% [21.7–39.6] | 74.2% [64.7–81.9] |
 
-Accuracy on three-object scenes *falls*. The aggregate gain of 20 points is a redistribution of a fixed answer prior that happens to align better with the evaluation set, not a model that counts better. Had the ground-truth distribution been weighted toward three objects, the same corruption would have registered as a loss.
+Accuracy on three-object scenes goes *down*. The 20-point overall gain comes from the model's habit shifting in a direction that happens to suit this test set. If the test set had more three-object scenes, the same damage would have shown up as a loss.
 
-Occlusion acts in the opposite direction and collapses the prior entirely: at severity 4 the model answers 1 or 2 for 99.5% of scenes and essentially never answers 3 or 4, driving accuracy to 23.7% [19.7–28.2] — below chance.
+Occlusion pushes the other way. At full strength the model says 1 or 2 for 99.5% of scenes and almost never says 3 or 4. Accuracy drops to 23.7% [19.7–28.2], below chance.
 
-### 3.3 Spatial localisation: a prior, not a coin flip
+### 3.3 Left and right: a habit, not a guess
 
-Clean spatial accuracy is 47.9% [43.0–52.9] against 50% chance, and the entire spatial panel of Figure 1 is a flat band across all six perturbations and all four severities. The obvious reading is that CLIP cannot do left/right and therefore guesses.
+On clean images the model gets left/right right 47.9% of the time [43.0–52.9], against 50% by chance. The whole spatial panel of Figure 1 is flat across every kind and strength of damage. The obvious reading is that CLIP can't do left/right, so it guesses.
 
-That reading is wrong in a way that matters.
+It isn't guessing, and that matters.
 
 ![](fig4_spatial_bias.png)
 
 **Figure 4.** Share of scenes answered "left", against ground truth.
 
-The model answers "left" for **88.3%** of clean scenes and **92.2%** of perturbed scenes, while the ground truth is 51.8% left. It is not guessing; it has a strong fixed preference for one answer, and lands near 50% accuracy only because the evaluation set is balanced. A benchmark that happened to place 80% of objects on the left would have reported this model as a competent localiser at around 85% accuracy.
+The model says "left" for **88.3%** of clean scenes and **92.2%** of damaged ones, when only 51.8% of the shapes are on the left. It has a strong habit of picking one answer, and it only lands near 50% because the test set is balanced. Put 80% of the objects on the left and the same model would score about 85% and look like it understands position.
 
-The flatness across perturbations is then unsurprising: there is no spatial signal being used, so there is none for corruption to destroy. The prior strengthens slightly under degradation, consistent with the model falling back harder on it as image evidence weakens.
+That also explains why the line is flat. The model isn't using position at all, so there's nothing for the damage to destroy. The habit gets a little stronger as the image gets worse, which fits a model leaning harder on it when it can see less.
 
 ## 4. Discussion
 
-The three results share a structure. In each case the headline accuracy number is either uninformative or actively misleading, and the error distribution resolves it.
+All three results work the same way. The accuracy number either tells you nothing or tells you something false, and the mistakes themselves tell you what's going on.
 
-**Accuracy conflates capability with prior alignment.** The counting result is the sharpest example: a 20-point gain that reverses on a subset and would invert under a different ground-truth distribution. Any benchmark reporting a single corrupted-accuracy figure would have recorded "pixelation improves counting," which is false. Reporting the answer distribution alongside accuracy costs one extra histogram and makes the artefact self-evident.
+**Accuracy mixes up skill with habit.** Counting shows it most clearly. There's a 20-point gain that reverses for one group and would flip entirely on a different test set. A benchmark that reports one accuracy figure per condition would have written "pixelation improves counting," and that's false. One extra chart showing which answers the model gave would have made the problem obvious.
 
-**Chance-level accuracy has at least two causes.** A model that genuinely guesses and a model with a saturated prior both score 50% on a balanced binary task, and they behave completely differently off-distribution. Distinguishing them requires only the marginal distribution of predictions, which every evaluation already has in hand.
+**A score at chance can mean two different things.** A model that really guesses and a model that always picks the same answer both score 50% on a balanced yes/no task. On any other data they behave completely differently. Telling them apart only needs a count of how often each answer was given, and every evaluation already has that.
 
-**Error direction localises the failure.** The colour/shape dissociation says something actionable that the accuracy curve does not: if a deployment's images are dim or low-contrast, expect colour confusions and consider not relying on colour terms in prompts; if they are low-resolution or motion-blurred, colour remains trustworthy and shape does not. The same aggregate accuracy drop implies different mitigations depending on which component broke.
+**The kind of mistake tells you what to fix.** The colour/shape split is something you can act on. If your images are dark or low-contrast, expect colour mix-ups and don't lean on colour words in your prompts. If they're low-resolution or blurred, colour is still reliable and shape isn't. The same drop in accuracy needs a different fix depending on what broke.
 
-For practitioners running model evaluations, the practical recommendation is narrow and cheap: log per-prediction records, not per-condition accuracies. Every analysis in this paper comes from one 28,800-row table that the benchmark could have written at no extra inference cost.
+If you run model evaluations, my advice is simple and cheap: save every prediction, not just the accuracy for each condition. Everything in this paper comes from one table of 28,800 rows that the benchmark could have written for free.
 
 ## 5. Limitations
 
-**Synthetic scenes are a probe, not a proxy.** Flat-colour shapes on a plain background isolate the variables but are far from natural images; absolute accuracies here should not be read as predictions of performance on photographs. The dissociations are claims about how this model's failures are structured, not about how often it fails in the wild.
+**These are test scenes, not real photos.** Flat shapes on a plain background make the variables easy to control, but they look nothing like real images. Don't read these accuracies as predictions for photographs. The results are about how this model's mistakes are structured, not how often it fails in practice.
 
-**One model, quantised.** All results use CLIP ViT-B/32 with int8 weights. Quantisation may itself affect robustness, and larger CLIP variants or other architectures may dissociate differently.
+**One model, compressed.** Everything here uses CLIP ViT-B/32 with 8-bit weights. The compression might change how robust it is, and bigger CLIP models or other architectures might behave differently.
 
-**Prompt sensitivity is uncontrolled.** CLIP is known to be sensitive to prompt wording, and a single template per task is used throughout. The counting prior in particular may be partly a property of the phrasing *"a photo of {number} {colour} {shapes}"* rather than of the visual encoder.
+**I didn't vary the prompts.** CLIP is sensitive to wording, and I used one prompt template per task. The counting habit in particular could come partly from the phrasing *"a photo of {number} {colour} {shapes}"* and not only from what the model sees.
 
-**Candidate sets are closed and partially informative.** Counting and spatial candidates supply the true colour and shape. This isolates the capability, at the cost of making the task easier than open-ended recognition.
+**The answer options give some help.** For counting and left/right, the options already include the right colour and shape. That keeps the test focused, but it makes the task easier than open-ended recognition.
 
-**Rasterisation differs from the original harness.** Scene parameters are bit-identical to the browser implementation, but shapes are rasterised with cairo rather than HTML canvas and blur uses replicate border padding, so pixel values differ slightly at edges.
+**The images differ slightly from the browser version.** The scenes are identical, but the shapes are drawn with a different library and blur treats the border differently, so pixels at the edges can differ a little.
 
-**The capability findings are replications.** Sections 3.1–3.3 reproduce results established elsewhere on different benchmarks (Section 1.1). The contribution is the decomposition and the reporting argument, not the discovery of these limits, and the paper should not be read as claiming otherwise.
+**The model's limits are already known.** Sections 3.1–3.3 reproduce results other people found on other benchmarks (Section 1.1). What this paper adds is the breakdown of mistakes and the argument about reporting, not the discovery of the limits.
 
-**Severity ladders are not calibrated across perturbations.** "Severity 4" is not an equal perceptual cost across the six corruptions, so the ranking at a fixed severity should be read as a ranking of these specific parameter settings, not of corruption types in general.
+**The strength levels aren't comparable across kinds of damage.** "Strength 4" of blur isn't the same amount of harm as "strength 4" of noise. So the ranking at a given strength is a ranking of these exact settings, not of the damage types in general.
 
 ## 6. Conclusion
 
-CLIP ViT-B/32's inability to localise left from right, its weak and small-number-biased counting, and its greater tolerance of photometric than geometric corruption are all established results, and this benchmark reproduces all three. The point of the exercise is what sits underneath them. A fixed answer prior and genuine guessing both read as chance accuracy; a prior shift and a capability gain both read as accuracy going up; and the same accuracy drop under two corruptions can mean colour failed in one case and shape in the other. Distinguishing these requires the distribution of predictions, not the rate of correct ones — information every evaluation already computes and most discard.
+It's already known that CLIP ViT-B/32 can't tell left from right, counts badly with a lean toward small numbers, and handles dim images better than blurry ones. This benchmark finds all three again. What I care about is what's underneath. A fixed habit and real guessing both look like chance. A shifted habit and a real improvement both look like accuracy going up. And the same drop in accuracy can mean colour failed in one case and shape in another. You can only tell these apart by looking at which answers the model gave, not just how many it got right. Every evaluation already has that information, and most of them throw it away.
 
-The narrow recommendation for practitioners: log per-prediction records. Every analysis in this paper comes from one 28,800-row table produced at no additional inference cost, and two of its three results would have been reported incorrectly from accuracy alone.
+So: save every prediction. Everything in this paper comes from one table of 28,800 rows that cost nothing extra to produce, and two of the three results would have been reported wrong from accuracy alone.
 
 ---
 
@@ -213,7 +213,7 @@ Model: `Xenova/clip-vit-base-patch32`, int8 ONNX. Seeds 1–12, 32 scenes per ta
 
 Accuracy % with 95% Wilson intervals, n = 384 per cell.
 
-**Attribute (colour + shape)** — clean 100.0 [99.0–100.0], chance 8.3
+**Attribute (colour + shape):** clean 100.0 [99.0–100.0], chance 8.3
 
 | Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
 |---|---|---|---|---|
@@ -224,7 +224,7 @@ Accuracy % with 95% Wilson intervals, n = 384 per cell.
 | Occlusion | 82.0 [77.9–85.5] | 68.2 [63.4–72.7] | 43.2 [38.4–48.2] | 37.0 [32.3–41.9] |
 | Pixelate | 100.0 [99.0–100.0] | 97.9 [95.9–98.9] | 75.0 [70.4–79.1] | 34.1 [29.6–39.0] |
 
-**Counting (1–4)** — clean 39.8 [35.1–44.8], chance 25.0
+**Counting (1–4):** clean 39.8 [35.1–44.8], chance 25.0
 
 | Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
 |---|---|---|---|---|
@@ -235,7 +235,7 @@ Accuracy % with 95% Wilson intervals, n = 384 per cell.
 | Occlusion | 33.9 [29.3–38.7] | 24.2 [20.2–28.7] | 23.2 [19.2–27.7] | 23.7 [19.7–28.2] |
 | Pixelate | 49.5 [44.5–54.5] | 59.9 [54.9–64.7] | 58.9 [53.9–63.7] | 34.9 [30.3–39.8] |
 
-**Spatial (left / right)** — clean 47.9 [43.0–52.9], chance 50.0
+**Spatial (left / right):** clean 47.9 [43.0–52.9], chance 50.0
 
 | Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
 |---|---|---|---|---|
