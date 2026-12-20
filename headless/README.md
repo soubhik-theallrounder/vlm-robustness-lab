@@ -42,3 +42,15 @@ paper all come from that array.
 | `run.py` | CLIP inference, per-seed runs |
 | `analyse.py` | pools seeds, Wilson intervals, printed tables |
 | `figs.py` | the paper's four figures |
+
+## Linear probe (paper Section 3.4)
+
+```
+python3 emb.py 32 1 2 3 4 5 6 7 8 9 10 11 12   # image embeddings -> emb_seed<N>.npz (~2 min per seed)
+python3 nested.py                               # probe, C chosen inside each training fold -> probe_nested.json
+python3 probe.py 1000                           # fixed-C run with bootstrap intervals over scenes
+python3 area.py                                 # pixel-area-only baseline for counting
+python3 fig5.py                                 # Figure 5
+```
+
+The embedding files are about 5 MB each and aren't committed; `emb.py` rebuilds them.
