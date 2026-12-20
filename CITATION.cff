@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this benchmark or its results, please cite it as below."
+title: "What Accuracy Hides: Decomposing CLIP's Failures on a Controlled Synthetic Benchmark"
+abstract: >-
+  A controlled synthetic benchmark for CLIP ViT-B/32 in which colour, shape,
+  object count and position are generated rather than annotated, evaluated
+  under six perturbations at four severities over twelve seeds (384 scenes per
+  cell, 28,800 predictions). Accuracy reproduces three known capability limits;
+  the error decomposition shows three ways per-condition accuracy misreports
+  them.
+type: software
+authors:
+  - family-names: Das
+    given-names: Soubhik
+    email: soubhik11das@gmail.com
+    city: Pune
+    country: IN
+repository-code: "https://github.com/soubhik-theallrounder/vlm-robustness-lab"
+url: "https://soubhik-theallrounder.github.io/vlm-robustness-lab/"
+license: MIT
+keywords:
+  - CLIP
+  - vision-language models
+  - robustness
+  - model evaluation
+  - error analysis
