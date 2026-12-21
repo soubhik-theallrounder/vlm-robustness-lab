@@ -5,7 +5,7 @@ abstract: >-
   A controlled synthetic benchmark for CLIP ViT-B/32 in which colour, shape,
   object count and position are generated rather than annotated, evaluated
   under six perturbations at four severities over twelve seeds (384 scenes per
-  cell, 28,800 predictions). Accuracy reproduces three known capability limits;
+  cell, 28,800 predictions). Accuracy reproduces three known capability limits,
   the error decomposition shows three ways per-condition accuracy misreports
   them.
 type: software

@@ -1,7 +1,7 @@
 # What Accuracy Hides: Decomposing CLIP's Failures on a Controlled Synthetic Benchmark
 
 **Soubhik Das**
-soubhik11das@gmail.com · [soubhik-theallrounder.github.io](https://soubhik-theallrounder.github.io)
+soubhik11das@gmail.com, [soubhik-theallrounder.github.io](https://soubhik-theallrounder.github.io)
 
 ---
 
@@ -9,7 +9,7 @@ soubhik11das@gmail.com · [soubhik-theallrounder.github.io](https://soubhik-thea
 
 A few of CLIP's weak spots are already well known. It can't tell left from right, it counts badly and leans toward small numbers, and it copes with dim or washed-out images much better than with blurry or pixelated ones. Each of these was found in a different paper, on a different benchmark. My question is simpler. If you only look at accuracy, which is what most robustness benchmarks report, how much of this can you actually see?
 
-I built one controlled test set where every scene's colour, shape, object count and position is generated, so the right answer is always known. I ran CLIP ViT-B/32 on three tasks under six kinds of image damage at four strengths, over twelve seeds: 384 scenes per cell and 28,800 predictions in all. The accuracy numbers match what earlier papers found. Looking at the errors themselves, which needs no extra compute, shows three things accuracy hides. First, colour and shape break separately. Under low light, 96.3% of mistakes get the colour wrong and the shape right. Under blur and pixelation, every single mistake gets the shape wrong and the colour right. Second, counting accuracy goes *up* by 20 points under moderate pixelation, yet accuracy on three-object scenes goes down. The model isn't counting better. It just says "4" more often. Third, the model's near-50% score on left/right comes from answering "left" 88–92% of the time on a balanced test set. On a set with most objects on the left, the same model would score about 85%.
+I built one controlled test set where every scene's colour, shape, object count and position is generated, so the right answer is always known. I ran CLIP ViT-B/32 on three tasks under six kinds of image damage at four strengths, over twelve seeds: 384 scenes per cell and 28,800 predictions in all. The accuracy numbers match what earlier papers found. Looking at the errors themselves, which needs no extra compute, shows three things accuracy hides. First, colour and shape break separately. Under low light, 96.3% of mistakes get the colour wrong and the shape right. Under blur and pixelation, every single mistake gets the shape wrong and the colour right. Second, counting accuracy goes *up* by 20 points under moderate pixelation, yet accuracy on three-object scenes goes down. The model isn't counting better. It just says "4" more often. Third, the model's near-50% score on left/right comes from answering "left" 88-92% of the time on a balanced test set. On a set with most objects on the left, the same model would score about 85%.
 
 I also fit a plain linear probe on CLIP's image embeddings for the same scenes. It reads the count correctly 92% of the time and left/right 91% of the time, where the text prompts get 40% and 48%. So for these two tasks the image encoder has the information. It gets lost when the answer is picked by comparing the image against text prompts.
 
@@ -29,7 +29,7 @@ This is a paper about method. The limits I measure are already known (Section 1.
 
 Every limit I measure here has been reported before. I'm reproducing them, not discovering them.
 
-**Left and right.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark. Later work found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and a COCO-tuned CLIP all tell left from right only 49–52% of the time, and bigger models don't help (Kamath et al., 2023, *What's "up" with vision-language models?*; *What's left can't be right*, arXiv:2311.11477). My 47.9% [43.0–52.9] falls in that range. Closer to my point, *Readout Blindness* (arXiv:2610.06324) separates a fixed habit from real guessing on VG-Relation left/right. It argues the image encoder does keep direction, and the way answers are scored throws it away. That's a deeper explanation than the habit-versus-guessing split I make in Section 3.3, and it got there first. Section 3.4 checks this on my own scenes and finds the same thing, for counting as well as for left and right. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
+**Left and right.** Yuksekgonul et al. (2022) introduced the VG-Relations benchmark. Later work found that CLIP, BLIP, XVLM, FLAVA, NegCLIP and a COCO-tuned CLIP all tell left from right only 49-52% of the time, and bigger models don't help (Kamath et al., 2023, *What's "up" with vision-language models?*, *What's left can't be right*, arXiv:2311.11477). My 47.9% [43.0-52.9] falls in that range. Closer to my point, *Readout Blindness* (arXiv:2610.06324) separates a fixed habit from real guessing on VG-Relation left/right. It argues the image encoder does keep direction, and the way answers are scored throws it away. That's a deeper explanation than the habit-versus-guessing split I make in Section 3.3, and it got there first. Section 3.4 checks this on my own scenes and finds the same thing, for counting as well as for left and right. *When VLMs Destroy What They Know* (arXiv:2610.13910) reports that CLIP ViT-B/32 retains 94% of a bag-of-words signal for colour but 19% for spatial relations.
 
 **Counting.** Paiss et al. (ICCV 2023), *Teaching CLIP to Count to Ten*, showed that CLIP barely notices how many objects are in an image, and introduced CountBench. The lean toward small numbers, and the reason for it (captions rarely give exact large counts), is covered there and in *Scale Can't Overcome Pragmatics* (arXiv:2602.23351). That paper also notes that "left" and "right" are the hardest relations. My clean counting accuracy of 39.8% against 25% chance fits.
 
@@ -49,16 +49,16 @@ Three task families are generated:
 | Task | Question | Candidate set | Chance |
 |---|---|---|---|
 | Attribute | Which colour-shape combination is shown? | 12 (4 colours × 3 shapes) | 8.3% |
-| Counting | How many identical shapes are present (1–4)? | 4 | 25% |
+| Counting | How many identical shapes are present (1-4)? | 4 | 25% |
 | Spatial | Is the shape in the left or right half? | 2 | 50% |
 
 For counting and left/right, every candidate prompt already has the right colour and shape. Only the number or the side changes. That way a counting mistake is really a counting mistake, and not a colour mistake leaking into the count.
 
 ### 2.2 Perturbations
 
-Six perturbations at five levels (0 = clean, 1–4 increasing):
+Six perturbations at five levels (0 = clean, 1-4 increasing):
 
-| Perturbation | Parameter | Levels 1–4 |
+| Perturbation | Parameter | Levels 1-4 |
 |---|---|---|
 | Blur | Gaussian σ (px) | 2, 4, 8, 14 |
 | Noise | additive Gaussian σ (8-bit) | 20, 40, 70, 110 |
@@ -73,7 +73,7 @@ Every scene is tested clean and under every kind and strength of damage. So when
 
 The model is CLIP ViT-B/32 with 8-bit ONNX weights (`Xenova/clip-vit-base-patch32`). Images use the standard CLIP normalisation. They're generated at 224×224, the model's native size, so nothing gets resized. The text prompts are fixed: *"a photo of a {colour} {shape}"*, *"a photo of {number} {colour} {shapes}"* and *"a photo of a {colour} {shape} on the {side} side of the image"*. The model's answer is whichever prompt is closest to the image.
 
-Each run has 32 scenes per task. I pooled twelve seeds (1–12), which gives **384 scenes per cell** and 28,800 predictions in total. Every accuracy comes with a 95% Wilson interval.
+Each run has 32 scenes per task. I pooled twelve seeds (1-12), which gives **384 scenes per cell** and 28,800 predictions in total. Every accuracy comes with a 95% Wilson interval.
 
 ### 2.4 Reproducibility
 
@@ -83,20 +83,20 @@ The benchmark started as a web page that runs CLIP in the browser. For this pape
 
 ![](fig1_degradation.png)
 
-**Figure 1.** Accuracy against severity for each task and perturbation. Shaded bands are 95% Wilson intervals; dashed lines mark chance.
+**Figure 1.** Accuracy against severity for each task and perturbation. Shaded bands are 95% Wilson intervals, dashed lines mark chance.
 
 ### 3.1 Colour and shape break separately
 
-On clean images the model gets colour and shape right every time: 100.0% [99.0–100.0], against 8.3% by chance. How much it suffers depends a lot on the kind of damage. At the highest strength:
+On clean images the model gets colour and shape right every time: 100.0% [99.0-100.0], against 8.3% by chance. How much it suffers depends a lot on the kind of damage. At the highest strength:
 
 | Perturbation | Accuracy at sev 4 |
 |---|---|
-| Noise | 100.0% [99.0–100.0] |
-| Low contrast | 95.3% [92.7–97.0] |
-| Blur | 84.4% [80.4–87.7] |
-| Low light | 71.9% [67.2–76.1] |
-| Occlusion | 37.0% [32.3–41.9] |
-| Pixelate | 34.1% [29.6–39.0] |
+| Noise | 100.0% [99.0-100.0] |
+| Low contrast | 95.3% [92.7-97.0] |
+| Blur | 84.4% [80.4-87.7] |
+| Low light | 71.9% [67.2-76.1] |
+| Occlusion | 37.0% [32.3-41.9] |
+| Pixelate | 34.1% [29.6-39.0] |
 
 Heavy noise (σ=110) looks terrible and costs nothing. Pixelating down to an 8×8 grid costs 66 points.
 
@@ -124,7 +124,7 @@ Noise is the useful example. At full strength it looks like the worst damage in 
 
 ### 3.2 Counting: accuracy goes up, the model doesn't get better
 
-On clean images the model counts correctly 39.8% of the time [35.1–44.8], against 25% by chance. That's better than guessing, but not by much. The odd thing in the counting panel of Figure 1 is that four of the six lines go up before they come down. Pixelation is the biggest case: accuracy rises from 39.8% clean to **59.9% [54.9–64.7]** at strength 2, and the two intervals don't overlap.
+On clean images the model counts correctly 39.8% of the time [35.1-44.8], against 25% by chance. That's better than guessing, but not by much. The odd thing in the counting panel of Figure 1 is that four of the six lines go up before they come down. Pixelation is the biggest case: accuracy rises from 39.8% clean to **59.9% [54.9-64.7]** at strength 2, and the two intervals don't overlap.
 
 So damaging the image makes the model better at counting? That can't be right, and the answers it gives show why.
 
@@ -145,18 +145,18 @@ The true counts are spread almost evenly, so a model that says "4" more often sc
 
 | True count | Clean | Pixelate sev 2 |
 |---|---|---|
-| 1 | 50.0% [39.9–60.1] | 62.2% [51.9–71.5] |
-| 2 | 53.8% [43.7–63.7] | 85.7% [77.1–91.5] |
-| 3 | 28.3% [20.6–37.5] | **22.6% [15.7–31.5]** |
-| 4 | 29.9% [21.7–39.6] | 74.2% [64.7–81.9] |
+| 1 | 50.0% [39.9-60.1] | 62.2% [51.9-71.5] |
+| 2 | 53.8% [43.7-63.7] | 85.7% [77.1-91.5] |
+| 3 | 28.3% [20.6-37.5] | **22.6% [15.7-31.5]** |
+| 4 | 29.9% [21.7-39.6] | 74.2% [64.7-81.9] |
 
 Accuracy on three-object scenes goes *down*. The 20-point overall gain comes from the model's habit shifting in a direction that happens to suit this test set. If the test set had more three-object scenes, the same damage would have shown up as a loss.
 
-Occlusion pushes the other way. At full strength the model says 1 or 2 for 99.5% of scenes and almost never says 3 or 4. Accuracy drops to 23.7% [19.7–28.2], below chance.
+Occlusion pushes the other way. At full strength the model says 1 or 2 for 99.5% of scenes and almost never says 3 or 4. Accuracy drops to 23.7% [19.7-28.2], below chance.
 
 ### 3.3 Left and right: a habit, not a guess
 
-On clean images the model gets left/right right 47.9% of the time [43.0–52.9], against 50% by chance. The whole spatial panel of Figure 1 is flat across every kind and strength of damage. The obvious reading is that CLIP can't do left/right, so it guesses.
+On clean images the model gets left/right right 47.9% of the time [43.0-52.9], against 50% by chance. The whole spatial panel of Figure 1 is flat across every kind and strength of damage. The obvious reading is that CLIP can't do left/right, so it guesses.
 
 It isn't guessing, and that matters.
 
@@ -180,8 +180,8 @@ For every scene I saved CLIP's 512-number image embedding, clean and under every
 
 | Task | Prompt scoring, clean | Probe, clean | Probe on damaged (trained on clean) | Probe on damaged (trained on clean + damaged) | Most common answer |
 |---|---|---|---|---|---|
-| Counting | 39.8% [35.1–44.8] | 91.7% [88.5–94.3] | 64.3% | 87.9% | 27.6% |
-| Left / right | 47.9% [43.0–52.9] | 91.4% [87.8–93.5] | 62.9% | 84.1% | 51.8% |
+| Counting | 39.8% [35.1-44.8] | 91.7% [88.5-94.3] | 64.3% | 87.9% | 27.6% |
+| Left / right | 47.9% [43.0-52.9] | 91.4% [87.8-93.5] | 62.9% | 84.1% | 51.8% |
 
 The difference is large. On clean images the probe gets the count right 92% of the time and the side right 91% of the time. The prompts manage 40% and 48% on the very same images. The embedding clearly holds both. The loss happens when the image is compared with sentences like *"a photo of three red circles"* or *"a red circle on the left"*. This matches the *Readout Blindness* argument for left and right, and here it holds for counting too.
 
@@ -219,7 +219,7 @@ If you run model evaluations, my advice is simple and cheap: save every predicti
 
 **A probe shows the information is there, not that the model uses it.** The probe is trained on these exact scenes, so 92% is the best a linear readout can do here. It isn't what CLIP does on its own. It also only covers four counts and two sides on plain backgrounds, which is far easier than real photos.
 
-**The model's limits are already known.** Sections 3.1–3.3 reproduce results other people found on other benchmarks (Section 1.1). What this paper adds is the breakdown of mistakes and the argument about reporting, not the discovery of the limits.
+**The model's limits are already known.** Sections 3.1-3.3 reproduce results other people found on other benchmarks (Section 1.1). What this paper adds is the breakdown of mistakes and the argument about reporting, not the discovery of the limits.
 
 **The strength levels aren't comparable across kinds of damage.** "Strength 4" of blur isn't the same amount of harm as "strength 4" of noise. So the ranking at a given strength is a ranking of these exact settings, not of the damage types in general.
 
@@ -238,41 +238,41 @@ Interactive version (runs CLIP in the browser): [soubhik-theallrounder.github.io
 
 Probe experiment: `emb.py` saves the embeddings, `nested.py` runs the probe with regularisation picked inside each training fold, `probe.py` gives the bootstrap intervals (`probe_bootstrap_C1000.json`) and `area.py` runs the pixel-area check. Results are in `probe_nested.json`.
 
-Model: `Xenova/clip-vit-base-patch32`, int8 ONNX. Seeds 1–12, 32 scenes per task per seed, 384 scenes per cell, 28,800 predictions.
+Model: `Xenova/clip-vit-base-patch32`, int8 ONNX. Seeds 1-12, 32 scenes per task per seed, 384 scenes per cell, 28,800 predictions.
 
 ## Appendix A. Full accuracy tables
 
 Accuracy % with 95% Wilson intervals, n = 384 per cell.
 
-**Attribute (colour + shape):** clean 100.0 [99.0–100.0], chance 8.3
+**Attribute (colour + shape):** clean 100.0 [99.0-100.0], chance 8.3
 
 | Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
 |---|---|---|---|---|
-| Blur | 100.0 [99.0–100.0] | 100.0 [99.0–100.0] | 98.4 [96.6–99.3] | 84.4 [80.4–87.7] |
-| Noise | 100.0 [99.0–100.0] | 100.0 [99.0–100.0] | 99.7 [98.5–100.0] | 100.0 [99.0–100.0] |
-| Low light | 100.0 [99.0–100.0] | 100.0 [99.0–100.0] | 86.7 [83.0–89.8] | 71.9 [67.2–76.1] |
-| Low contrast | 100.0 [99.0–100.0] | 100.0 [99.0–100.0] | 100.0 [99.0–100.0] | 95.3 [92.7–97.0] |
-| Occlusion | 82.0 [77.9–85.5] | 68.2 [63.4–72.7] | 43.2 [38.4–48.2] | 37.0 [32.3–41.9] |
-| Pixelate | 100.0 [99.0–100.0] | 97.9 [95.9–98.9] | 75.0 [70.4–79.1] | 34.1 [29.6–39.0] |
+| Blur | 100.0 [99.0-100.0] | 100.0 [99.0-100.0] | 98.4 [96.6-99.3] | 84.4 [80.4-87.7] |
+| Noise | 100.0 [99.0-100.0] | 100.0 [99.0-100.0] | 99.7 [98.5-100.0] | 100.0 [99.0-100.0] |
+| Low light | 100.0 [99.0-100.0] | 100.0 [99.0-100.0] | 86.7 [83.0-89.8] | 71.9 [67.2-76.1] |
+| Low contrast | 100.0 [99.0-100.0] | 100.0 [99.0-100.0] | 100.0 [99.0-100.0] | 95.3 [92.7-97.0] |
+| Occlusion | 82.0 [77.9-85.5] | 68.2 [63.4-72.7] | 43.2 [38.4-48.2] | 37.0 [32.3-41.9] |
+| Pixelate | 100.0 [99.0-100.0] | 97.9 [95.9-98.9] | 75.0 [70.4-79.1] | 34.1 [29.6-39.0] |
 
-**Counting (1–4):** clean 39.8 [35.1–44.8], chance 25.0
-
-| Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
-|---|---|---|---|---|
-| Blur | 44.8 [39.9–49.8] | 45.1 [40.1–50.1] | 49.0 [44.0–53.9] | 43.8 [38.9–48.7] |
-| Noise | 44.3 [39.4–49.3] | 40.4 [35.6–45.3] | 39.3 [34.6–44.3] | 36.2 [31.5–41.1] |
-| Low light | 45.1 [40.1–50.1] | 47.4 [42.5–52.4] | 39.1 [34.3–44.0] | 33.6 [29.1–38.5] |
-| Low contrast | 44.8 [39.9–49.8] | 44.0 [39.1–49.0] | 42.2 [37.3–47.2] | 34.9 [30.3–39.8] |
-| Occlusion | 33.9 [29.3–38.7] | 24.2 [20.2–28.7] | 23.2 [19.2–27.7] | 23.7 [19.7–28.2] |
-| Pixelate | 49.5 [44.5–54.5] | 59.9 [54.9–64.7] | 58.9 [53.9–63.7] | 34.9 [30.3–39.8] |
-
-**Spatial (left / right):** clean 47.9 [43.0–52.9], chance 50.0
+**Counting (1-4):** clean 39.8 [35.1-44.8], chance 25.0
 
 | Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
 |---|---|---|---|---|
-| Blur | 49.5 [44.5–54.5] | 49.2 [44.3–54.2] | 52.1 [47.1–57.0] | 51.8 [46.8–56.8] |
-| Noise | 50.3 [45.3–55.2] | 51.8 [46.8–56.8] | 49.2 [44.3–54.2] | 50.5 [45.5–55.5] |
-| Low light | 49.5 [44.5–54.5] | 47.9 [43.0–52.9] | 52.1 [47.1–57.0] | 49.5 [44.5–54.5] |
-| Low contrast | 49.5 [44.5–54.5] | 49.0 [44.0–53.9] | 49.7 [44.8–54.7] | 50.5 [45.5–55.5] |
-| Occlusion | 48.7 [43.7–53.7] | 50.0 [45.0–55.0] | 49.0 [44.0–53.9] | 51.0 [46.1–56.0] |
-| Pixelate | 48.4 [43.5–53.4] | 51.3 [46.3–56.3] | 51.0 [46.1–56.0] | 51.3 [46.3–56.3] |
+| Blur | 44.8 [39.9-49.8] | 45.1 [40.1-50.1] | 49.0 [44.0-53.9] | 43.8 [38.9-48.7] |
+| Noise | 44.3 [39.4-49.3] | 40.4 [35.6-45.3] | 39.3 [34.6-44.3] | 36.2 [31.5-41.1] |
+| Low light | 45.1 [40.1-50.1] | 47.4 [42.5-52.4] | 39.1 [34.3-44.0] | 33.6 [29.1-38.5] |
+| Low contrast | 44.8 [39.9-49.8] | 44.0 [39.1-49.0] | 42.2 [37.3-47.2] | 34.9 [30.3-39.8] |
+| Occlusion | 33.9 [29.3-38.7] | 24.2 [20.2-28.7] | 23.2 [19.2-27.7] | 23.7 [19.7-28.2] |
+| Pixelate | 49.5 [44.5-54.5] | 59.9 [54.9-64.7] | 58.9 [53.9-63.7] | 34.9 [30.3-39.8] |
+
+**Spatial (left / right):** clean 47.9 [43.0-52.9], chance 50.0
+
+| Perturbation | sev 1 | sev 2 | sev 3 | sev 4 |
+|---|---|---|---|---|
+| Blur | 49.5 [44.5-54.5] | 49.2 [44.3-54.2] | 52.1 [47.1-57.0] | 51.8 [46.8-56.8] |
+| Noise | 50.3 [45.3-55.2] | 51.8 [46.8-56.8] | 49.2 [44.3-54.2] | 50.5 [45.5-55.5] |
+| Low light | 49.5 [44.5-54.5] | 47.9 [43.0-52.9] | 52.1 [47.1-57.0] | 49.5 [44.5-54.5] |
+| Low contrast | 49.5 [44.5-54.5] | 49.0 [44.0-53.9] | 49.7 [44.8-54.7] | 50.5 [45.5-55.5] |
+| Occlusion | 48.7 [43.7-53.7] | 50.0 [45.0-55.0] | 49.0 [44.0-53.9] | 51.0 [46.1-56.0] |
+| Pixelate | 48.4 [43.5-53.4] | 51.3 [46.3-56.3] | 51.0 [46.1-56.0] | 51.3 [46.3-56.3] |
