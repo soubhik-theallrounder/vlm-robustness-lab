@@ -1,23 +1,39 @@
 {
   "title": "What Accuracy Hides: Decomposing CLIP's Failures on a Controlled Synthetic Benchmark",
-  "description": "<p>A controlled synthetic benchmark for CLIP ViT-B/32 in which colour, shape, object count and position are generated rather than annotated, evaluated under six perturbations at four severities. Twelve seeds, 384 scenes per cell, 28,800 predictions.</p><p>Accuracy reproduces three known limits: chance-level left/right localisation, weak small-number-biased counting, and greater tolerance of photometric than geometric corruption. The error decomposition, which costs no extra inference, shows what accuracy does not: attribute errors separate almost perfectly by corruption family (96.3% of low-light errors are colour-only; 100% of blur and pixelation errors are shape-only); counting accuracy rises 20 points under moderate pixelation while falling on three-object scenes, because the corruption shifts the answer prior rather than improving counting; and chance-level spatial accuracy arises from answering &quot;left&quot; for 88-92% of scenes against balanced data.</p><p>This deposit contains the paper, figures, pooled results, per-prediction records and both harnesses (in-browser and headless).</p>",
+  "description": "<p>A controlled synthetic benchmark for CLIP ViT-B/32 in which colour, shape, object count and position are generated rather than annotated, evaluated under six perturbations at four severities. Twelve seeds, 384 scenes per cell, 28,800 predictions.</p><p>Accuracy reproduces three known limits: chance-level left/right localisation, weak small-number-biased counting, and greater tolerance of photometric than geometric corruption. The error decomposition, which costs no extra inference, shows what accuracy does not: attribute errors separate almost perfectly by corruption family (96.3% of low-light errors are colour-only, 100% of blur and pixelation errors are shape-only), counting accuracy rises 20 points under moderate pixelation while falling on three-object scenes, because the corruption shifts the answer prior rather than improving counting, and chance-level spatial accuracy arises from answering &quot, left&quot, for 88-92% of scenes against balanced data.</p><p>This deposit contains the paper, figures, pooled results, per-prediction records and both harnesses (in-browser and headless).</p>",
   "upload_type": "publication",
   "publication_type": "preprint",
   "access_right": "open",
   "license": "mit",
   "creators": [
-    { "name": "Das, Soubhik", "affiliation": "Independent researcher, Pune, India" }
+    {
+      "name": "Das, Soubhik",
+      "affiliation": "Independent researcher, Pune, India"
+    }
   ],
   "keywords": [
-    "CLIP", "vision-language models", "robustness", "model evaluation",
-    "image corruption", "compositional reasoning", "spatial reasoning",
-    "object counting", "error analysis", "benchmarking"
+    "CLIP",
+    "vision-language models",
+    "robustness",
+    "model evaluation",
+    "image corruption",
+    "compositional reasoning",
+    "spatial reasoning",
+    "object counting",
+    "error analysis",
+    "benchmarking"
   ],
   "related_identifiers": [
-    { "identifier": "https://github.com/soubhik-theallrounder/vlm-robustness-lab",
-      "relation": "isSupplementTo", "scheme": "url" },
-    { "identifier": "https://soubhik-theallrounder.github.io/vlm-robustness-lab/",
-      "relation": "isIdenticalTo", "scheme": "url" }
+    {
+      "identifier": "https://github.com/soubhik-theallrounder/vlm-robustness-lab",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://soubhik-theallrounder.github.io/vlm-robustness-lab/",
+      "relation": "isIdenticalTo",
+      "scheme": "url"
+    }
   ],
-  "notes": "Preprint / technical report. Not peer reviewed. The capability findings reproduce results established elsewhere; the contribution is the decomposition method and the reporting argument (see Section 1.1)."
+  "notes": "Preprint / technical report. Not peer reviewed. The capability findings reproduce results established elsewhere, the contribution is the decomposition method and the reporting argument (see Section 1.1)."
 }
