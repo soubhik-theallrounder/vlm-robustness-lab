@@ -2,7 +2,7 @@
 
 A Python port of the in-browser benchmark in `../index.html`, for running many
 seeds. Scene parameters come from the same PRNG as the page (verified
-bit-identical), so a seed produces the same scenes; shapes are rasterised with
+bit-identical), so a seed produces the same scenes, shapes are rasterised with
 cairo rather than HTML canvas, so anti-aliased edges differ slightly, and the
 blur uses replicate border padding.
 
@@ -18,7 +18,10 @@ gcc -O3 -march=native -shared -fPIC -o libprng.so prng.c -lm
 # model weights (int8 ONNX)
 mkdir -p m/onnx && cd m
 B=https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main
-for f in config.json tokenizer.json tokenizer_config.json preprocessor_config.json; do curl -sLO $B/$f; done
+for f in config.json tokenizer.json tokenizer_config.json preprocessor_config.json
+do
+  curl -sLO $B/$f
+done
 curl -sL -o onnx/vision_model_quantized.onnx $B/onnx/vision_model_quantized.onnx
 curl -sL -o onnx/text_model_quantized.onnx   $B/onnx/text_model_quantized.onnx
 cd ..
@@ -53,4 +56,4 @@ python3 area.py                                 # pixel-area-only baseline for c
 python3 fig5.py                                 # Figure 5
 ```
 
-The embedding files are about 5 MB each and aren't committed; `emb.py` rebuilds them.
+The embedding files are about 5 MB each and aren't committed, `emb.py` rebuilds them.

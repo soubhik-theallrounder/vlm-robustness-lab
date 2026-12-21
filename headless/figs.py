@@ -45,7 +45,7 @@ for ax,(t,name,chance) in zip(axes, TASKS):
 axes[0].set_ylabel('accuracy (%)')
 h,l = axes[0].get_legend_handles_labels()
 fig.legend(h, l, loc='lower center', ncol=6, frameon=False, bbox_to_anchor=(0.5,-0.04), fontsize=8.5)
-fig.suptitle(f'CLIP ViT-B/32 accuracy under six perturbations  ·  n={N} scenes per cell, 95% Wilson bands',
+fig.suptitle(f'CLIP ViT-B/32 accuracy under six perturbations, n={N} scenes per cell, 95% Wilson bands',
              fontsize=10, y=1.02)
 fig.tight_layout(); fig.savefig('fig1_degradation.png', bbox_inches='tight'); plt.close(fig)
 
