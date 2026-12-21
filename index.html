@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VLM Robustness Lab — probing vision-language models with controlled scenes</title>
+<title>VLM Robustness Lab: probing vision-language models with controlled scenes</title>
 <meta name="description" content="An in-browser benchmark that stress-tests a CLIP vision-language model on procedurally generated scenes with exact ground truth under six image perturbations. No server, no uploads.">
 <style>
 :root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922}
@@ -30,11 +30,11 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border-bottom:1
 <h1>VLM Robustness Lab</h1>
 <p class="sub">How badly does a vision-language model break when the image gets a little worse? This page generates scenes with <b>exact ground truth</b> (colored shapes, counts, left/right position), degrades them in six controlled ways at five severities, and measures a CLIP model live in <i>your</i> browser. No server, no uploads, nothing hidden: every number below is computed on this page.</p>
 
-<h2>1 · The perturbation ladder</h2>
+<h2>1. The perturbation ladder</h2>
 <p class="small">One generated scene per task, shown at severity 0 (clean) to 4 (severe). Same scene, only the degradation changes.</p>
 <div class="card" id="gallery"></div>
 
-<h2>2 · Run the benchmark</h2>
+<h2>2. Run the benchmark</h2>
 <div class="card">
   <label for="n">Scenes per task</label>
   <select id="n"><option value="8">8 (quick)</option><option value="16" selected>16</option><option value="32">32 (tighter intervals)</option></select>
@@ -43,29 +43,29 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border-bottom:1
   <button id="run" style="margin-left:12px">Load model &amp; run</button>
   <button id="dl" class="sec" disabled>Download results (JSON)</button>
   <div class="bar"><div id="prog"></div></div>
-  <div id="status" class="small">Idle. First run downloads CLIP ViT-B/32 (quantized, ~100 MB) from the Hugging Face hub; it is cached afterwards.</div>
+  <div id="status" class="small">Idle. First run downloads CLIP ViT-B/32 (quantized, ~100 MB) from the Hugging Face hub, it is cached afterwards.</div>
 </div>
 
-<h2>3 · Results</h2>
+<h2>3. Results</h2>
 <p class="small" id="resmeta">Run the benchmark above to see live results.</p>
 <div class="legend" id="legend"></div>
 <div class="grid g3" id="charts"></div>
 <div class="card"><b>Auto-generated findings</b><ul class="find" id="findings"><li class="small">Waiting for results.</li></ul></div>
 <div class="card" id="tables"></div>
 
-<h2>4 · Method</h2>
+<h2>4. Method</h2>
 <div class="card">
 <ul>
-<li><b>Tasks.</b> <i>Attribute</i> (12-way: 4 colors × 3 shapes), <i>Counting</i> (1–4 identical shapes), <i>Spatial</i> (shape on the left vs. right half). Chance is 8.3%, 25% and 50%.</li>
-<li><b>Model.</b> OpenAI CLIP ViT-B/32 via transformers.js (8-bit quantized ONNX, WebAssembly). Zero-shot: each candidate answer becomes a sentence such as <code>a photo of two red circles</code>; the highest cosine similarity wins.</li>
+<li><b>Tasks.</b> <i>Attribute</i> (12-way: 4 colors × 3 shapes), <i>Counting</i> (1-4 identical shapes), <i>Spatial</i> (shape on the left vs. right half). Chance is 8.3%, 25% and 50%.</li>
+<li><b>Model.</b> OpenAI CLIP ViT-B/32 via transformers.js (8-bit quantized ONNX, WebAssembly). Zero-shot: each candidate answer becomes a sentence such as <code>a photo of two red circles</code>, the highest cosine similarity wins.</li>
 <li><b>Paired design.</b> Each scene is evaluated clean and under every perturbation, so differences come from the degradation, not from scene luck. Scenes are generated from a seeded RNG, so a seed reproduces a run.</li>
-<li><b>Perturbations.</b> Gaussian blur, additive noise, low light, low contrast, random occlusion, pixelation; severities 1–4 listed in the gallery's code (<code>LV</code> in the page source).</li>
-<li><b>Uncertainty.</b> Tables show 95% Wilson intervals. With 16 scenes the intervals are wide; treat small gaps as noise and use 32 scenes or several seeds for firmer claims.</li>
+<li><b>Perturbations.</b> Gaussian blur, additive noise, low light, low contrast, random occlusion, pixelation, severities 1-4 listed in the gallery's code (<code>LV</code> in the page source).</li>
+<li><b>Uncertainty.</b> Tables show 95% Wilson intervals. With 16 scenes the intervals are wide, treat small gaps as noise and use 32 scenes or several seeds for firmer claims.</li>
 </ul>
 <p class="small"><b>Limitations.</b> Synthetic flat-color scenes are a probe, not a proxy for natural-image performance. Results reflect the 8-bit quantized model, and blur uses the browser's canvas filter (unsupported in Safari, where a downscale blur is substituted). One model only, by design: the harness is small so other models can be swapped in.</p>
 </div>
 
-<h2>5 · About</h2>
+<h2>5. About</h2>
 <p>Built by <a href="https://www.linkedin.com/in/soubhikdas-thedeveloper">Soubhik Das</a>. Source on GitHub: see the repository linked in the page footer of this site's README. MIT licensed.</p>
 </main>
 
@@ -79,7 +79,7 @@ const SHAPES = ['circle','square','triangle'];
 const NUMW = {1:'one',2:'two',3:'three',4:'four'};
 const TASKS = [
   {id:'attr',  name:'Attribute (color + shape)', chance:1/12},
-  {id:'count', name:'Counting (1–4)',            chance:1/4},
+  {id:'count', name:'Counting (1-4)',            chance:1/4},
   {id:'spatial', name:'Spatial (left / right)',  chance:1/2},
 ];
 const PERTS = [
@@ -200,8 +200,8 @@ function render(res,label){
   // tables
   let html='';
   for(const t of TASKS){
-    html+=`<p><b>${t.name}</b> — accuracy [95% Wilson CI], n=${res.meta.n} scenes</p><table><tr><th>perturbation</th>${[0,1,2,3,4].map(s=>`<th>${s?'sev '+s:'clean'}</th>`).join('')}</tr>`;
-    for(const p of PERTS){html+=`<tr><td>${p.name}</td>`+res.tasks[t.id][p.id].map(c=>{const [lo,hi]=wilson(c.k,c.n);return `<td>${(100*c.k/c.n).toFixed(0)}% <span class="small">[${(lo*100).toFixed(0)}–${(hi*100).toFixed(0)}]</span></td>`}).join('')+'</tr>';}
+    html+=`<p><b>${t.name}</b>, accuracy [95% Wilson CI], n=${res.meta.n} scenes</p><table><tr><th>perturbation</th>${[0,1,2,3,4].map(s=>`<th>${s?'sev '+s:'clean'}</th>`).join('')}</tr>`;
+    for(const p of PERTS){html+=`<tr><td>${p.name}</td>`+res.tasks[t.id][p.id].map(c=>{const [lo,hi]=wilson(c.k,c.n);return `<td>${(100*c.k/c.n).toFixed(0)}% <span class="small">[${(lo*100).toFixed(0)}-${(hi*100).toFixed(0)}]</span></td>`}).join('')+'</tr>';}
     html+='</table><br>';
   }
   document.getElementById('tables').innerHTML=html;
@@ -226,14 +226,14 @@ async function runBenchmark(){
   const N=+$('n').value, seed=+$('seed').value;
   $('run').disabled=true;$('dl').disabled=true;
   try{
-    setStatus('Loading CLIP (first run downloads weights)…');
+    setStatus('Loading CLIP (first run downloads weights)');
     const prog=d=>{if(d.status==='progress'&&d.file)setStatus(`Downloading ${d.file.split('/').pop()}: ${Math.round(d.progress||0)}%`)};
     const tokenizer=await AutoTokenizer.from_pretrained(MODEL);
     const textModel=await CLIPTextModelWithProjection.from_pretrained(MODEL,{dtype:'q8',progress_callback:prog});
     const processor=await AutoProcessor.from_pretrained(MODEL);
     const visionModel=await CLIPVisionModelWithProjection.from_pretrained(MODEL,{dtype:'q8',progress_callback:prog});
     // text embeddings
-    setStatus('Embedding candidate prompts…');
+    setStatus('Embedding candidate prompts');
     const keys=[],texts=[];
     for(const c of Object.keys(COLORS))for(const s of SHAPES){
       keys.push(`attr|${c}|${s}`);texts.push(promptFor('attr',c,s));
@@ -265,17 +265,17 @@ async function runBenchmark(){
           done++;
         }
         const el=(performance.now()-t0)/1000;const eta=el/done*(total-done);
-        $('prog').style.width=`${100*done/total}%`;setStatus(`${t.name}: scene ${i+1}/${N} · ${done}/${total} inferences · ~${Math.max(0,Math.round(eta))}s left`);
+        $('prog').style.width=`${100*done/total}%`;setStatus(`${t.name}: scene ${i+1}/${N}, ${done}/${total} inferences, ~${Math.max(0,Math.round(eta))}s left`);
         await new Promise(r=>setTimeout(r,0));
       }
       // share clean results across perturbations
       const c0=res.tasks[t.id][PERTS[0].id][0];for(const p of PERTS.slice(1))res.tasks[t.id][p.id][0]={...c0};
     }
     lastResults=res;$('prog').style.width='100%';
-    render(res,`Live run · ${res.meta.model} · ${N} scenes/task · seed ${seed} · ${res.meta.date}`);
+    render(res,`Live run, ${res.meta.model}, ${N} scenes/task, seed ${seed}, ${res.meta.date}`);
     setStatus(`Done in ${Math.round((performance.now()-t0)/1000)}s. Scroll down for results.`);
     $('dl').disabled=false;
-  }catch(err){console.error(err);setStatus('Error: '+(err&&err.message||err)+' — check your connection (model weights load from huggingface.co) and try again.');}
+  }catch(err){console.error(err);setStatus('Error: '+(err&&err.message||err)+', check your connection (model weights load from huggingface.co) and try again.');}
   $('run').disabled=false;
 }
 
@@ -283,7 +283,7 @@ $('run').onclick=runBenchmark;
 $('dl').onclick=()=>{const b=new Blob([JSON.stringify(lastResults,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vlm-robustness-results.json';a.click()};
 buildGallery();
 // show a committed reference run if present
-fetch('reference_results.json').then(r=>r.ok?r.json():null).then(j=>{if(j){render(j,`Reference run (committed with the repo) · ${j.meta.model} · ${j.meta.n} scenes/task · seed ${j.meta.seed} · ${j.meta.date}. Re-run above to reproduce.`)}}).catch(()=>{});
+fetch('reference_results.json').then(r=>r.ok?r.json():null).then(j=>{if(j){render(j,`Reference run (committed with the repo), ${j.meta.model}, ${j.meta.n} scenes/task, seed ${j.meta.seed}, ${j.meta.date}. Re-run above to reproduce.`)}}).catch(()=>{});
 window.__lab={get results(){return lastResults}};
 </script>
 </body>
